@@ -82,8 +82,19 @@ browsers resolve `anything.localhost` to this machine.
 Configuration
 -------------
 
-`config.json` in the project folder (see `config.example.json`); the environment
-wins over it, and command-line options over both.
+Two files in the project folder. `.env` (see `.env.example`) says how this
+machine runs tnel:
+
+```
+PORT=4100
+PM2_NAME=tnel
+```
+
+`PORT` is the port the server listens on. `PM2_NAME` is the process name under
+PM2; the agent runs as `<PM2_NAME>-agent`.
+
+`config.json` (see `config.example.json`) holds the rest. The real environment
+wins over both files, and command-line options over everything.
 
 Server
 
@@ -91,9 +102,7 @@ Server
 |------------|---------------------|-------------|----------------------------------------------------|
 | `token`    | `TNEL_TOKEN`        | generated   | What an agent must present.                        |
 | `host`     | `TNEL_HOST`         | `127.0.0.1` | Address to bind — the default expects a reverse proxy in front. |
-| `port`     | `TNEL_PORT`, `PORT` | `4100`      | Port to listen on.                                 |
 | `domain`   | `TNEL_DOMAIN`       |             | Publish pages as `<name>.<domain>`.                |
-| `pm2_name` | `PM2_NAME`          | `tnel`      | Process name under PM2; the agent is `<name>-agent`. |
 
 Agent
 
@@ -107,7 +116,7 @@ Agent
 Running in the background
 -------------------------
 
-Under PM2, from `config.json`:
+Under PM2:
 
 ```
 tnel start          the server

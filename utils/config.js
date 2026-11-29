@@ -1,7 +1,12 @@
 #!/usr/bin/env node
-// tnel's settings: config.json in the project folder, with the environment on
-// top. One reader for the server, the agent and the shell scripts, so none of
-// them disagree about what is configured.
+// tnel's settings. Two files in the project folder, with the real environment
+// on top of both:
+//
+//     .env          PORT and PM2_NAME — how this machine runs it
+//     config.json   everything else — the token, the domain, what to publish
+//
+// One reader for the server, the agent and the shell scripts, so none of them
+// disagree about what is configured.
 //
 //     node utils/config.js get port 4100
 'use strict';
@@ -11,6 +16,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const FILE = process.env.TNEL_CONFIG ? path.resolve(process.env.TNEL_CONFIG) : path.join(ROOT, 'config.json');
+const ENV_FILE = path.join(ROOT, '.env');
 
 // The environment names that override a key, first one set wins.
 const ENV = {
@@ -21,6 +27,23 @@ const ENV = {
     server: ['TNEL_SERVER'],
     pm2_name: ['PM2_NAME'],
 };
+
+/** .env as an object. Plain KEY=value lines; a missing file is an empty one. */
+function readEnvFile() {
+    let text;
+    try {
+        text = fs.readFileSync(ENV_FILE, 'utf8');
+    } catch {
+        return {};
+    }
+    const out = {};
+    for (const line of text.split('\n')) {
+        const match = /^\s*([\w.-]+)\s*=\s*(.*?)\s*$/.exec(line);
+        if (!match) continue;
+        out[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2');
+    }
+    return out;
+}
 
 function read() {
     if (!fs.existsSync(FILE)) return {};
@@ -36,10 +59,15 @@ function read() {
     return parsed;
 }
 
-/** A setting: the environment, then config.json, then the fallback. Blank counts as unset. */
+/** A setting: the environment, then .env, then config.json, then the fallback. Blank counts as unset. */
 function get(key, fallback) {
-    for (const name of ENV[key] || []) {
+    const names = ENV[key] || [];
+    for (const name of names) {
         if (process.env[name]) return process.env[name];
+    }
+    const file = readEnvFile();
+    for (const name of names) {
+        if (file[name]) return file[name];
     }
     const value = read()[key];
     return value === undefined || value === null || value === '' ? fallback : value;
@@ -63,4 +91,4 @@ if (require.main === module) {
     console.log(typeof value === 'object' ? JSON.stringify(value) : String(value));
 }
 
-module.exports = { FILE, ROOT, read, get, set };
+module.exports = { FILE, ENV_FILE, ROOT, read, get, set };

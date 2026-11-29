@@ -1,5 +1,6 @@
 #!/bin/bash
-# Start tnel under PM2. Settings come from config.json in this folder.
+# Start tnel under PM2. PORT and PM2_NAME come from .env in this folder, the
+# rest from config.json.
 #
 #   ./start.sh          the server
 #   ./start.sh agent    the agent

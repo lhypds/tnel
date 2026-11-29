@@ -542,9 +542,9 @@ options:
   --token=TOKEN    The token agents must present
   -h, --help       Show this help
 
-settings (config.json, or the environment, which wins):
+settings (.env for the port, config.json for the rest; the environment wins):
+  port      PORT in .env
   host      TNEL_HOST
-  port      TNEL_PORT, PORT
   domain    TNEL_DOMAIN
   token     TNEL_TOKEN    generated and saved on first start if not set
 

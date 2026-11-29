@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stop tnel's PM2 process.
+# Stop tnel's PM2 process. Its name comes from PM2_NAME in .env.
 #
 #   ./stop.sh          the server
 #   ./stop.sh agent    the agent

@@ -2,9 +2,7 @@
   "token": "the same on the server and on every agent — `tnel serve` generates it",
 
   "host": "127.0.0.1",
-  "port": 4100,
   "domain": "",
-  "pm2_name": "tnel",
 
   "server": "https://tnel.example.com",
   "tunnels": [

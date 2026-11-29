@@ -1,6 +1,7 @@
 .vscode
 .DS_Store
 # Local settings. config.json holds the agent token.
+.env
 config.json
 config.json.tmp
 
