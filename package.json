@@ -1,0 +1,27 @@
+{
+  "name": "tnel",
+  "description": "Publish a web server on your inner network at a public URL — a server, and an agent that connects out to it",
+  "license": "MIT",
+  "bin": {
+    "tnel": "bin/tnel.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "packageManager": "pnpm@11.22.0",
+  "scripts": {
+    "build": "vite build --config web/vite.config.js",
+    "dev": "vite --config web/vite.config.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^6.0.7"
+  }
+}

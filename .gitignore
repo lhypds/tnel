@@ -1,0 +1,12 @@
+.vscode
+.DS_Store
+# Local settings. config.json holds the agent token.
+config.json
+config.json.tmp
+
+# Build output
+node_modules/
+dist/
+
+*.log
+*.swp

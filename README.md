@@ -1,0 +1,153 @@
+tnel
+====
+
+`tnel` publishes a web server on your inner network at a public URL.
+
+It is two halves. The **server** runs somewhere the public can reach. The
+**agent** runs next to the web server you want published; it connects *out* to
+the server, so nothing has to be opened inbound, and answers the requests the
+server passes down that connection.
+
+```
+visitor ──HTTP──▶ tnel serve ══WebSocket══▶ tnel agent ──HTTP──▶ localhost:8033
+```
+
+The server's front page is the list of what is published right now:
+
+```
+tnel
+
+HOSTNAME        PORT    PAGE
+liu-mbp.local   8033    https://liu-mbp-8033.tnel.example.com/
+nas             8080    https://blog.tnel.example.com/
+```
+
+
+Getting started
+---------------
+
+```
+pnpm install
+pnpm run build      # the dashboard
+./install.sh        # optional: puts `tnel` on your PATH
+```
+
+On the public machine  
+```
+tnel serve
+```
+The first start generates the agent token, saves it to `config.json` and prints
+it. `tnel token` prints it again.
+
+On the inner network  
+```
+tnel agent 8033 --server=https://tnel.example.com --token=TOKEN
+```
+It prints the URL each page was given, and the page appears on the server's
+list. Stop the agent and it is gone again.
+
+What to publish  
+```
+tnel agent 8033                    localhost:8033
+tnel agent 192.168.1.20:8080       another machine on the agent's network
+tnel agent blog=8033               published under the name `blog`
+tnel agent 8033 3000 blog=8080     several at once
+```
+Without a name, a page is called `<machine>-<port>`, so its URL stays the same
+from one run to the next.
+
+
+URLs
+----
+
+With `domain` set on the server, each page gets a subdomain:
+`https://<name>.<domain>/`. This is the one to use — the page sits at the root
+of its own origin, exactly as it does locally, so everything works. It needs a
+wildcard DNS record (`*.tnel.example.com`) and a certificate that covers it,
+and the dashboard is served on any host that is not one of those subdomains
+(`tnel.example.com`).
+
+Without it, pages are published under a path: `https://<server>/t/<name>/`.
+Nothing to set up, but a page that asks for `/style.css` is asking the server's
+root rather than its own. tnel sends those requests to the right page by their
+`Referer`, and failing that by a cookie remembering the page last visited, which
+is enough for most sites — not for one that builds absolute URLs in JavaScript
+in ways neither catches, and not for two published pages open side by side that
+both rely on the cookie.
+
+For trying subdomains locally, `tnel serve --domain=localhost` works as is:
+browsers resolve `anything.localhost` to this machine.
+
+
+Configuration
+-------------
+
+`config.json` in the project folder (see `config.example.json`); the environment
+wins over it, and command-line options over both.
+
+Server
+
+| key        | environment         | default     |                                                    |
+|------------|---------------------|-------------|----------------------------------------------------|
+| `token`    | `TNEL_TOKEN`        | generated   | What an agent must present.                        |
+| `host`     | `TNEL_HOST`         | `127.0.0.1` | Address to bind — the default expects a reverse proxy in front. |
+| `port`     | `TNEL_PORT`, `PORT` | `4100`      | Port to listen on.                                 |
+| `domain`   | `TNEL_DOMAIN`       |             | Publish pages as `<name>.<domain>`.                |
+| `pm2_name` | `PM2_NAME`          | `tnel`      | Process name under PM2; the agent is `<name>-agent`. |
+
+Agent
+
+| key       | environment   |                                                              |
+|-----------|---------------|--------------------------------------------------------------|
+| `server`  | `TNEL_SERVER` | The tnel server's URL.                                       |
+| `token`   | `TNEL_TOKEN`  | The server's token.                                          |
+| `tunnels` |               | What to publish when no target is given: `[{ "port": 8033 }, { "port": 8080, "host": "192.168.1.20", "name": "blog" }]` |
+
+
+Running in the background
+-------------------------
+
+Under PM2, from `config.json`:
+
+```
+tnel start          the server
+tnel start agent    the agent
+tnel stop [agent]
+```
+
+`./restart.sh [agent]` pulls the latest code, reinstalls dependencies, rebuilds
+the dashboard (server only) and starts it again.
+
+Behind nginx, the server needs WebSocket upgrades passed through (for the
+agents, and for published pages that use WebSockets) and the `Host` header kept:
+
+```
+server {
+    server_name tnel.example.com *.tnel.example.com;
+    location / {
+        proxy_pass http://127.0.0.1:4100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 1d;
+        proxy_buffering off;
+        client_max_body_size 0;
+    }
+}
+```
+
+
+Good to know
+------------
+
+- A published page is public. tnel checks the token of agents, not of visitors:
+  anyone with the URL sees the page, and the list on the front page hands out
+  every URL. Publish only what may be seen.
+- The local server sees `Host: localhost:8033` (so dev servers that only answer
+  to their own name keep working) and the public one in `X-Forwarded-Host`.
+- Redirects to `http://localhost:8033/…` are rewritten to the public URL.
+- WebSockets to a published page pass through, hot reload included.
+- `pnpm test` runs the end-to-end tests: a real local server, server and agent.

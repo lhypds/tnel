@@ -1,0 +1,2 @@
+.emptyState { padding: 8px 0; text-align: left; color: var(--ink); }
+.emptyState p { margin: 0 0 4px; color: var(--ink); font-weight: 400; font-size: .85rem; }
