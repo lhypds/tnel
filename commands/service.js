@@ -92,7 +92,7 @@ function choose(title, options) {
 
 /** `tnel start` is the service and `tnel start agent` the agent; anything else is a mistake. */
 function target(args, command) {
-    // The service is the server: `tnel serve`, under PM2.
+    // The service is the server: serve.js, under PM2.
     const which = !args[0] || args[0] === 'service' ? 'server' : args[0];
     if (args.length > 1 || !['server', 'agent'].includes(which)) {
         console.error(`usage: tnel ${command} [service|agent]`);

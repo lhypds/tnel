@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// tnel agent — the inner-network half.
+// The tnel agent — the inner-network half. `tnel start agent` runs it under
+// PM2; `node agent.js` runs it in the foreground.
 //
 // Runs next to the web servers to be published. It connects out to the tnel
 // server (so nothing has to be opened inbound), says which local ports it is
@@ -290,7 +291,7 @@ function createAgent(options) {
 // -------------------------------------------------------------------- main ---
 
 function usage() {
-    console.log(`usage: tnel agent [options] [TARGET...]
+    console.log(`usage: node agent.js [options] [TARGET...]
 
 Publish local web servers through a tnel server.
 
@@ -320,7 +321,7 @@ function main(argv) {
             }
             if (arg.startsWith('--server=')) options.server = arg.slice(9);
             else if (arg.startsWith('--token=')) options.token = arg.slice(8);
-            else if (arg.startsWith('-')) throw new Error(`unknown option '${arg}' (try: tnel agent --help)`);
+            else if (arg.startsWith('-')) throw new Error(`unknown option '${arg}' (try: node agent.js --help)`);
             else options.targets.push(arg);
         }
 
@@ -330,7 +331,7 @@ function main(argv) {
         if (!server) throw new Error('no server — pass --server=URL or set TNEL_SERVER in .env');
         if (!token) throw new Error('no token — pass --token=TOKEN or set TNEL_TOKEN in .env (the server prints it on first start)');
         if (!Array.isArray(tunnels) || tunnels.length === 0) {
-            throw new Error('nothing to publish — pass a port (tnel agent 8033) or add one with `tnel publish port=8033`');
+            throw new Error('nothing to publish — add one with `tnel publish port=8033`');
         }
         tunnels.forEach(parseTarget);
         agentUrl(server);

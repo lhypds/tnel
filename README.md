@@ -9,7 +9,7 @@ the server, so nothing has to be opened inbound, and answers the requests the
 server passes down that connection.
 
 ```
-visitor ──HTTP──▶ tnel serve ══WebSocket══▶ tnel agent ──HTTP──▶ localhost:8033
+visitor ──HTTP──▶ tnel server ══WebSocket══▶ tnel agent ──HTTP──▶ localhost:8033
 ```
 
 The server's front page is the list of what is published right now:
@@ -38,52 +38,44 @@ put that folder on PATH if it is not there yet. `uninstall.bat` removes it.
 Every `tnel` command works there as it does on macOS and Linux; only the `.sh`
 scripts (`restart.sh`, used for deploys) need bash.
 
+Both halves run in the background under PM2 (`npm install -g pm2`).
+
 On the public machine  
 ```
-tnel serve
+tnel start service
 ```
-The first start generates the agent token, saves it to `.env` as `TNEL_TOKEN`
-and prints it. `tnel token` prints it again, and `tnel token refresh` writes a
+The first start generates the agent token and saves it to `.env` as
+`TNEL_TOKEN`. `tnel token` prints it, and `tnel token refresh` writes a
 new one to `.env` — restart the server afterwards, and give the new token to every agent,
 since the old one stops working.
 
-On the inner network  
+On the inner network, say where the server is in `.env`:
 ```
-tnel agent 8033 --server=https://tnel.example.com --token=TOKEN
-```
-It prints the URL each page was given, and the page appears on the server's
-list. Stop the agent and it is gone again.
-
-To keep the list instead of typing it each time, put the server in `.env` and
-let `tnel publish` write `config.json`:
-```
-# .env
 TNEL_SERVER=https://tnel.example.com
 TNEL_TOKEN=TOKEN
 ```
+then say what to publish, and start the agent:
 ```
 tnel publish port=3000                              localhost:3000
 tnel publish port=8080 host=192.168.1.20 name=blog  another machine, named
 tnel publish                                        list what is configured
 tnel unpublish port=3000
-tnel agent                                          publish everything listed
+tnel start agent
 ```
+Each page appears on the server's list, and `pm2 logs tnel-agent` shows the URL
+it was given. Stop the agent and they are gone again. Without a name, a page is
+called `<machine>-<port>`, so its URL stays the same from one run to the next.
+
 `tnel publish` asks before it changes anything (`-y` skips the question; so does
 running it from a script, where there is nobody to ask).
 
-The agent reads the list at startup. `tnel publish` and `tnel unpublish` restart
-an agent running under PM2 themselves (and stop it when nothing is left to
-publish); one run in the foreground with `tnel agent` has to be restarted by hand.
+The agent reads the list at startup, so `tnel publish` and `tnel unpublish`
+restart a running agent themselves (and stop it when nothing is left to
+publish).
 
-What to publish  
-```
-tnel agent 8033                    localhost:8033
-tnel agent 192.168.1.20:8080       another machine on the agent's network
-tnel agent blog=8033               published under the name `blog`
-tnel agent 8033 3000 blog=8080     several at once
-```
-Without a name, a page is called `<machine>-<port>`, so its URL stays the same
-from one run to the next.
+To run either half in the foreground instead — without PM2, or next to
+`pnpm dev` — use the files directly: `node serve.js`, and
+`node agent.js 8033 blog=3000 192.168.1.20:8080` (`--help` lists the options).
 
 
 URLs
@@ -123,7 +115,7 @@ The lock covers the list, not the pages on it — a published page stays open to
 anyone who has its URL.
 
 
-For trying subdomains locally, `tnel serve --domain=localhost` works as is:
+For trying subdomains locally, `node serve.js --domain=localhost` works as is:
 browsers resolve `anything.localhost` to this machine.
 
 

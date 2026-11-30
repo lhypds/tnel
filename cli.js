@@ -21,28 +21,23 @@ function usage() {
 
 usage: tnel <command> [options]
 
-  serve              Run the public server in the foreground
-  agent [TARGET...]  Publish local servers through it, in the foreground
-                     (tnel agent 8033, tnel agent blog=8033 192.168.1.20:8080)
-
-  publish port=3000  Add a local server to config.json for the agent to publish
-                     (also host=192.168.1.20, name=blog; no arguments lists them)
-  unpublish port=3000  Remove it again
-
-  start [service|agent]  Run the server (the service) or the agent in the
-                     background under PM2; with neither named, pick one
-                     with the arrow keys
+  start [service|agent]    Run the service (the public server) or the agent in
+                           the background under PM2; with neither named, pick
+                           one with the arrow keys
   stop [service|agent]     Stop it
   restart [service|agent]  Stop it and start it again
-  token              Print the agent token
-  token refresh      Generate a new one and write it to .env
 
-  update             Pull the latest tnel, rebuild it, and restart what is running
+  publish port=3000        Have the agent publish a local server (also
+                           host=192.168.1.20, name=blog; no arguments lists them)
+  unpublish port=3000      Remove it again
 
-  version            Print the version
-  help               Show this help
+  token                    Print the agent token
+  token refresh            Generate a new one and write it to .env
 
-\`tnel serve --help\` and \`tnel agent --help\` list each one's options.`);
+  update                   Pull the latest tnel, rebuild it, and restart what is running
+
+  version                  Print the version
+  help                     Show this help`);
 }
 
 async function main(argv) {
@@ -60,10 +55,6 @@ async function main(argv) {
         case '--version':
             console.log(version());
             return 0;
-        case 'serve':
-            return require('./serve.js').main(rest);
-        case 'agent':
-            return require('./agent.js').main(rest);
         case 'publish':
             return require('./commands/publish.js').publish(rest);
         case 'unpublish':
@@ -79,7 +70,7 @@ async function main(argv) {
         case 'token': {
             const config = require('./utils/config.js');
             if (rest[0] === 'refresh') {
-                // Same shape as the one `tnel serve` makes on first start.
+                // Same shape as the one the server makes on first start.
                 const fresh = require('node:crypto').randomBytes(24).toString('hex');
                 config.setEnv('TNEL_TOKEN', fresh);
                 // .env is where the token lives; an older copy in config.json
@@ -101,7 +92,7 @@ async function main(argv) {
             }
             const token = config.get('token', '');
             if (!token) {
-                console.error('tnel: no token yet — `tnel serve` generates one on first start');
+                console.error('tnel: no token yet — the server generates one on first start (`tnel start service`)');
                 return 1;
             }
             console.log(token);

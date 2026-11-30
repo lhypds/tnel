@@ -74,7 +74,7 @@ async function apply(left) {
     if (missing.length) console.log(`Set ${missing.join(' and ')} in ${config.ENV_FILE} before starting the agent.`);
 
     if (!service.running().includes('agent')) {
-        console.log('The agent is not running under PM2 — start it to apply: `tnel start agent`, or `tnel agent` in the foreground.');
+        console.log('The agent is not running under PM2 — start it to apply: `tnel start agent`.');
         return 0;
     }
     // With nothing to publish the agent would only exit and be started again, over and over.

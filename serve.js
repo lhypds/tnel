@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// tnel serve — the public half.
+// The tnel server — the public half. `tnel start service` runs it under PM2;
+// `node serve.js` runs it in the foreground.
 //
 // Agents on inner networks connect out to this server and say which local web
 // servers they want published. Each one gets a URL here, and a visitor's
@@ -593,7 +594,7 @@ function createServer(settings) {
 // -------------------------------------------------------------------- main ---
 
 function usage() {
-    console.log(`usage: tnel serve [options]
+    console.log(`usage: node serve.js [options]
 
 Run the public server: the dashboard, and the URLs agents publish pages on.
 
@@ -624,7 +625,7 @@ function parseArgs(argv) {
         else if (arg.startsWith('--port=')) options.port = Number(arg.slice(7));
         else if (arg.startsWith('--domain=')) options.domain = arg.slice(9);
         else if (arg.startsWith('--token=')) options.token = arg.slice(8);
-        else throw new Error(`unknown option '${arg}' (try: tnel serve --help)`);
+        else throw new Error(`unknown option '${arg}' (try: node serve.js --help)`);
     }
     if (options.port !== undefined && !Number.isInteger(options.port)) throw new Error('--port must be an integer');
     return options;
@@ -649,7 +650,7 @@ function main(argv) {
         };
         if (!Number.isInteger(settings.port)) throw new Error('port must be an integer');
     } catch (err) {
-        console.error(`tnel serve: ${err.message}`);
+        console.error(`tnel server: ${err.message}`);
         return 2;
     }
 
