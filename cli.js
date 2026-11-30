@@ -34,6 +34,8 @@ usage: tnel <command> [options]
   token              Print the agent token
   token refresh      Generate a new one and write it to .env
 
+  update             Pull the latest tnel, rebuild it, and restart what is running
+
   version            Print the version
   help               Show this help
 
@@ -67,6 +69,8 @@ async function main(argv) {
             return require('./commands/service.js').start(rest);
         case 'stop':
             return require('./commands/service.js').stop(rest);
+        case 'update':
+            return require('./commands/update.js').update(rest);
         case 'token': {
             const config = require('./utils/config.js');
             if (rest[0] === 'refresh') {

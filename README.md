@@ -170,6 +170,10 @@ tnel start agent    the agent
 tnel stop [agent]
 ```
 
+`tnel update` pulls the latest code, reinstalls dependencies, rebuilds the
+dashboard, and restarts the server and the agent — whichever PM2 has running.
+It does nothing more when the code is already up to date.
+
 `./restart.sh [agent]` pulls the latest code, reinstalls dependencies, rebuilds
 the dashboard (server only) and starts it again.
 
