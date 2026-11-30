@@ -63,6 +63,20 @@ function describe(entry) {
 }
 
 /**
+ * Why the agent cannot be started, or null when it can: no server or token to
+ * connect with, or no PM2 to run it under.
+ */
+function cannotStart() {
+    const problems = [];
+    if (!config.get('server', '')) problems.push(`no server — set TNEL_SERVER in ${config.ENV_FILE}`);
+    if (!config.get('token', '')) {
+        problems.push(`no token — set TNEL_TOKEN in ${config.ENV_FILE}, or run \`tnel token refresh\` to set one`);
+    }
+    if (!service.hasPm2()) problems.push('pm2 not found — npm install -g pm2');
+    return problems.length ? problems : null;
+}
+
+/**
  * After `tunnels` changed: the agent only reads it at startup, so it is
  * (re)started under PM2 here — or stopped, when nothing is left to publish.
  * An agent that is not running is started by publish, not by unpublish.
@@ -72,14 +86,6 @@ async function apply(left, startIfStopped) {
     if (!running && !startIfStopped) return 0;
     // With nothing to publish the agent would only exit and be started again, over and over.
     if (left === 0) return running ? service.stop(['agent']) : 0;
-
-    const missing = [];
-    if (!config.get('server', '')) missing.push('TNEL_SERVER');
-    if (!config.get('token', '')) missing.push('TNEL_TOKEN');
-    if (missing.length) {
-        console.log(`Set ${missing.join(' and ')} in ${config.ENV_FILE}, then start the agent: \`tnel start agent\`.`);
-        return 0;
-    }
     return service.start(['agent']);
 }
 
@@ -133,18 +139,40 @@ async function publish(args) {
     // The same server again is a change to it (a new name), not a second copy.
     if (at >= 0 && !target.name && tunnels[at].name) entry.name = tunnels[at].name;
 
+    // Publishing means starting the agent. When it cannot start, stop here,
+    // before anything is asked or written: a config.json entry nothing serves
+    // would only look published.
+    const problems = cannotStart();
+    if (problems) {
+        console.error(`tnel publish: the agent cannot start, so nothing was published:`);
+        for (const problem of problems) console.error(`  ${problem}`);
+        return 1;
+    }
+
     if (!yes && !(await confirm(`Publish ${describe(entry).replace('  as ', ' as ')}?`))) {
         console.log('Nothing was changed.');
         return 1;
     }
+    const before = config.read().tunnels;
+    const next = tunnels.slice();
     if (at >= 0) {
-        tunnels[at] = entry;
+        next[at] = entry;
     } else {
-        tunnels.push(entry);
+        next.push(entry);
     }
-    config.set('tunnels', tunnels);
+    // The agent reads `tunnels` when it starts, so it is written first — and
+    // put back as it was if the agent then fails to start.
+    config.set('tunnels', next);
+    const status = await apply(next.length, true);
+    if (status !== 0) {
+        if (before === undefined) config.unset('tunnels');
+        else config.set('tunnels', before);
+        console.error(`tnel publish: the agent did not start, so nothing was published (${config.FILE} is unchanged).`);
+        console.error('  If the token is the problem, `tnel token refresh` sets a new one.');
+        return status;
+    }
     console.log(`${at >= 0 ? 'Updated' : 'Added'} ${describe(entry)} in ${config.FILE}.`);
-    return apply(tunnels.length, true);
+    return 0;
 }
 
 async function unpublish(args) {

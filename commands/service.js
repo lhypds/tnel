@@ -223,4 +223,4 @@ async function stop(args) {
     return 0;
 }
 
-module.exports = { start, stop, restart, status, choose, running };
+module.exports = { start, stop, restart, status, choose, running, hasPm2 };

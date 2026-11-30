@@ -74,6 +74,10 @@ called `<machine>-<port>`, so its URL stays the same from one run to the next.
 `tnel publish` asks before it changes anything (`-y` skips the question; so does
 running it from a script, where there is nobody to ask).
 
+Publishing starts the agent, so when the agent cannot start — no `TNEL_SERVER`,
+no `TNEL_TOKEN`, no PM2, or PM2 fails to start it — `tnel publish` stops and
+leaves `config.json` as it was. `tnel token refresh` sets a token in `.env`.
+
 The agent reads the list at startup, so `tnel publish` starts the agent under
 PM2, or restarts it if it is already running; `tnel unpublish` restarts a
 running one (and stops it when nothing is left to publish).

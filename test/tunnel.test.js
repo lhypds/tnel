@@ -246,14 +246,21 @@ test('tnel publish and unpublish edit tunnels in config.json', (t) => {
     });
     const saved = () => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-    assert.equal(tnel('publish', 'port=3000').status, 0);
-    assert.equal(tnel('publish', 'port=8080', 'host=192.168.1.20', 'name=blog').status, 0);
-    // The same server again changes it rather than adding a second copy.
-    assert.equal(tnel('publish', 'port=3000', 'name=app').status, 0);
-    assert.deepEqual(saved(), {
+    // With no server to connect to the agent cannot start, so nothing is
+    // published and config.json is left alone.
+    const refused = tnel('publish', 'port=3000', '-y');
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /TNEL_SERVER/);
+    assert.deepEqual(saved(), { token: 'keep-me' });
+    // No token either: point at `tnel token refresh`.
+    fs.writeFileSync(file, JSON.stringify({}));
+    assert.match(tnel('publish', 'port=3000', '-y').stderr, /tnel token refresh/);
+    assert.deepEqual(saved(), {});
+
+    fs.writeFileSync(file, JSON.stringify({
         token: 'keep-me',
         tunnels: [{ port: 3000, name: 'app' }, { port: 8080, host: '192.168.1.20', name: 'blog' }],
-    });
+    }));
     assert.match(tnel('publish').stdout, /localhost:3000 {2}as app\n192\.168\.1\.20:8080 {2}as blog/);
 
     // A new token goes into .env, in place the second time, and the copy in
