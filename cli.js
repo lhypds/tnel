@@ -29,8 +29,11 @@ usage: tnel <command> [options]
                      (also host=192.168.1.20, name=blog; no arguments lists them)
   unpublish port=3000  Remove it again
 
-  start [agent]      Run the server — or the agent — in the background under PM2
-  stop [agent]       Stop it
+  start [service|agent]  Run the server (the service) or the agent in the
+                     background under PM2; with neither named, pick one
+                     with the arrow keys
+  stop [service|agent]     Stop it
+  restart [service|agent]  Stop it and start it again
   token              Print the agent token
   token refresh      Generate a new one and write it to .env
 
@@ -69,6 +72,8 @@ async function main(argv) {
             return require('./commands/service.js').start(rest);
         case 'stop':
             return require('./commands/service.js').stop(rest);
+        case 'restart':
+            return require('./commands/service.js').restart(rest);
         case 'update':
             return require('./commands/update.js').update(rest);
         case 'token': {

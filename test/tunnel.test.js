@@ -239,7 +239,9 @@ test('tnel publish and unpublish edit tunnels in config.json', (t) => {
     fs.writeFileSync(envFile, '# a comment\nPORT=4100\n');
 
     const tnel = (...args) => spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'tnel.js'), ...args], {
-        env: { ...process.env, TNEL_CONFIG: file, TNEL_ENV: envFile, TNEL_TOKEN: '' },
+        // PM2_NAME: publish restarts a running agent, and the one really running on
+        // this machine is not this test's to restart.
+        env: { ...process.env, TNEL_CONFIG: file, TNEL_ENV: envFile, TNEL_TOKEN: '', PM2_NAME: 'tnel-test-not-running' },
         encoding: 'utf8',
     });
     const saved = () => JSON.parse(fs.readFileSync(file, 'utf8'));

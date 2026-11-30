@@ -68,7 +68,12 @@ tnel publish                                        list what is configured
 tnel unpublish port=3000
 tnel agent                                          publish everything listed
 ```
-A running agent reads the list at startup, so restart it after changing it.
+`tnel publish` asks before it changes anything (`-y` skips the question; so does
+running it from a script, where there is nobody to ask).
+
+The agent reads the list at startup. `tnel publish` and `tnel unpublish` restart
+an agent running under PM2 themselves (and stop it when nothing is left to
+publish); one run in the foreground with `tnel agent` has to be restarted by hand.
 
 What to publish  
 ```
@@ -165,10 +170,15 @@ Running in the background
 Under PM2:
 
 ```
-tnel start          the server
+tnel start          pick the service or the agent with ↑/↓ and Enter
+tnel start service  the server
 tnel start agent    the agent
-tnel stop [agent]
+tnel stop [service|agent]
+tnel restart [service|agent]
 ```
+
+`stop` and `restart` ask the same way when neither is named. Run from a script,
+with no terminal to ask in, all three mean the server.
 
 `tnel update` pulls the latest code, reinstalls dependencies, rebuilds the
 dashboard, and restarts the server and the agent — whichever PM2 has running.

@@ -33,26 +33,7 @@ function version() {
     }
 }
 
-/** Which of the server and the agent PM2 has online right now. */
-function running() {
-    const out = capture('pm2', ['jlist']);
-    if (!out) return [];
-    let list;
-    try {
-        // pm2 can print notices before the JSON.
-        list = JSON.parse(out.slice(out.indexOf('[')));
-    } catch {
-        return [];
-    }
-    const base = String(config.get('pm2_name', 'tnel'));
-    const online = (name) => list.some((p) => p.name === name && p.pm2_env && p.pm2_env.status === 'online');
-    return [
-        online(base) && 'server',
-        online(`${base}-agent`) && 'agent',
-    ].filter(Boolean);
-}
-
-function update(args) {
+async function update(args) {
     if (args.length) {
         console.error('usage: tnel update');
         return 2;
@@ -90,8 +71,8 @@ function update(args) {
     status = run('pnpm', ['run', 'build']);
     if (status !== 0) return status || 1;
 
-    for (const which of running()) {
-        status = service.start(which === 'agent' ? ['agent'] : []);
+    for (const which of service.running()) {
+        status = await service.start([which]);
         if (status !== 0) return status;
     }
 

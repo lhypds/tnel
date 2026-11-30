@@ -1,10 +1,11 @@
-// tnel start / tnel stop — the server or the agent in the background, under PM2.
+// tnel start / tnel stop / tnel restart — the server or the agent in the background, under PM2.
 //
 // Written in Node rather than as a shell script so that it is the same command
 // on Windows, macOS and Linux; start.sh and stop.sh are one-line wrappers
 // around it, kept for the deploy scripts that call them by name.
 'use strict';
 
+const readline = require('node:readline');
 const { spawnSync } = require('node:child_process');
 
 const config = require('../utils/config.js');
@@ -26,23 +27,97 @@ function pm2(args, quiet) {
     return result.error ? 127 : result.status;
 }
 
+/** Which of the server and the agent PM2 has online right now. */
+function running() {
+    const result = spawnSync('pm2', ['jlist'], { cwd: config.ROOT, shell: SHELL, encoding: 'utf8' });
+    if (result.error || result.status !== 0) return [];
+    let list;
+    try {
+        // pm2 can print notices before the JSON.
+        list = JSON.parse(result.stdout.slice(result.stdout.indexOf('[')));
+    } catch {
+        return [];
+    }
+    const base = String(config.get('pm2_name', 'tnel'));
+    const online = (name) => list.some((p) => p.name === name && p.pm2_env && p.pm2_env.status === 'online');
+    return [
+        online(base) && 'server',
+        online(`${base}-agent`) && 'agent',
+    ].filter(Boolean);
+}
+
 function hasPm2() {
     return pm2(['--version'], true) === 0;
 }
 
-/** `tnel start` is the server and `tnel start agent` the agent; anything else is a mistake. */
+/**
+ * A list to pick one from with the up and down arrows, Enter to take it.
+ * Resolves to the index picked, or to null when it was cancelled (Esc, Ctrl+C).
+ */
+function choose(title, options) {
+    const { stdin, stdout } = process;
+    return new Promise((resolve) => {
+        let at = 0;
+        const draw = (again) => {
+            // Back up over the list drawn before, then draw it over.
+            if (again) stdout.write(`\x1b[${options.length}A`);
+            options.forEach((option, i) => {
+                stdout.write(`\x1b[2K${i === at ? `\x1b[7m > ${option} \x1b[0m` : `   ${option}`}\n`);
+            });
+        };
+        const done = (picked) => {
+            stdin.off('keypress', onKey);
+            stdin.setRawMode(false);
+            stdin.pause();
+            stdout.write('\x1b[?25h');
+            resolve(picked);
+        };
+        const onKey = (_text, key = {}) => {
+            if (key.name === 'up' || key.name === 'k') at = (at + options.length - 1) % options.length;
+            else if (key.name === 'down' || key.name === 'j') at = (at + 1) % options.length;
+            else if (key.name === 'return' || key.name === 'enter') return done(at);
+            else if (key.name === 'escape' || key.name === 'q' || (key.ctrl && key.name === 'c')) return done(null);
+            else return undefined;
+            return draw(true);
+        };
+
+        stdout.write(`${title}\n\x1b[?25l`);
+        draw(false);
+        readline.emitKeypressEvents(stdin);
+        stdin.setRawMode(true);
+        stdin.resume();
+        stdin.on('keypress', onKey);
+    });
+}
+
+/** `tnel start` is the service and `tnel start agent` the agent; anything else is a mistake. */
 function target(args, command) {
-    const which = args[0] || 'server';
+    // The service is the server: `tnel serve`, under PM2.
+    const which = !args[0] || args[0] === 'service' ? 'server' : args[0];
     if (args.length > 1 || !['server', 'agent'].includes(which)) {
-        console.error(`usage: tnel ${command} [agent]`);
+        console.error(`usage: tnel ${command} [service|agent]`);
         return null;
     }
     const base = String(config.get('pm2_name', 'tnel'));
     return { which, name: which === 'agent' ? `${base}-agent` : base };
 }
 
-function start(args) {
-    const wanted = target(args, 'start');
+/**
+ * Nothing named, and someone at the keyboard: ask which. A script (start.sh, a
+ * deploy hook) has no terminal and gets the service, as it always has.
+ * Resolves to the arguments to go on with, or to null when it was cancelled.
+ */
+async function ask(args, verb) {
+    if (args.length || !process.stdin.isTTY || !process.stdout.isTTY) return args;
+    const kinds = ['service', 'agent'];
+    const picked = await choose(`${verb} which? (↑/↓, Enter)`, kinds);
+    return picked === null ? null : [kinds[picked]];
+}
+
+async function start(args, command = 'start') {
+    args = await ask(args, command === 'restart' ? 'Restart' : 'Start');
+    if (args === null) return 130;
+    const wanted = target(args, command);
     if (!wanted) return 2;
     if (!hasPm2()) {
         console.error('pm2 not found — npm install -g pm2');
@@ -71,7 +146,14 @@ function start(args) {
     return 0;
 }
 
-function stop(args) {
+/** The same as start — which stops what is running first — under the name people reach for. */
+function restart(args) {
+    return start(args, 'restart');
+}
+
+async function stop(args) {
+    args = await ask(args, 'Stop');
+    if (args === null) return 130;
     const wanted = target(args, 'stop');
     if (!wanted) return 2;
     if (!hasPm2()) {
@@ -84,4 +166,4 @@ function stop(args) {
     return 0;
 }
 
-module.exports = { start, stop };
+module.exports = { start, stop, restart, choose, running };
