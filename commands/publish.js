@@ -63,22 +63,23 @@ function describe(entry) {
 }
 
 /**
- * After `tunnels` changed: the agent only reads it at startup, so one running
- * under PM2 is restarted here — or stopped, when nothing is left to publish.
- * One that is not running is left alone, with a word on how to start it.
+ * After `tunnels` changed: the agent only reads it at startup, so it is
+ * (re)started under PM2 here — or stopped, when nothing is left to publish.
+ * An agent that is not running is started by publish, not by unpublish.
  */
-async function apply(left) {
+async function apply(left, startIfStopped) {
+    const running = service.running().includes('agent');
+    if (!running && !startIfStopped) return 0;
+    // With nothing to publish the agent would only exit and be started again, over and over.
+    if (left === 0) return running ? service.stop(['agent']) : 0;
+
     const missing = [];
     if (!config.get('server', '')) missing.push('TNEL_SERVER');
     if (!config.get('token', '')) missing.push('TNEL_TOKEN');
-    if (missing.length) console.log(`Set ${missing.join(' and ')} in ${config.ENV_FILE} before starting the agent.`);
-
-    if (!service.running().includes('agent')) {
-        console.log('The agent is not running under PM2 — start it to apply: `tnel start agent`.');
+    if (missing.length) {
+        console.log(`Set ${missing.join(' and ')} in ${config.ENV_FILE}, then start the agent: \`tnel start agent\`.`);
         return 0;
     }
-    // With nothing to publish the agent would only exit and be started again, over and over.
-    if (left === 0) return service.stop(['agent']);
     return service.start(['agent']);
 }
 
@@ -143,7 +144,7 @@ async function publish(args) {
     }
     config.set('tunnels', tunnels);
     console.log(`${at >= 0 ? 'Updated' : 'Added'} ${describe(entry)} in ${config.FILE}.`);
-    return apply(tunnels.length);
+    return apply(tunnels.length, true);
 }
 
 async function unpublish(args) {
@@ -160,7 +161,7 @@ async function unpublish(args) {
     }
     config.set('tunnels', kept);
     console.log(`Removed ${target.host}:${target.port} from ${config.FILE}.`);
-    return apply(kept.length);
+    return apply(kept.length, false);
 }
 
 function run(fn, command) {

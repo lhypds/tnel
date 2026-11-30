@@ -31,12 +31,21 @@ function pm2(args, quiet) {
 function processes() {
     const result = spawnSync('pm2', ['jlist'], { cwd: config.ROOT, shell: SHELL, encoding: 'utf8' });
     if (result.error || result.status !== 0) return null;
-    try {
-        // pm2 can print notices before the JSON.
-        return JSON.parse(result.stdout.slice(result.stdout.indexOf('[')));
-    } catch {
-        return null;
+    // pm2 can print notices before the JSON — "[PM2] Spawning PM2 daemon",
+    // "[PM2][WARN] …" — which start with a bracket too. The list is the line
+    // that parses as one.
+    const lines = result.stdout.split(/\r?\n/).reverse();
+    for (const line of lines) {
+        const text = line.trim();
+        if (!text.startsWith('[')) continue;
+        try {
+            const list = JSON.parse(text);
+            if (Array.isArray(list)) return list;
+        } catch {
+            /* a notice, not the list */
+        }
     }
+    return null;
 }
 
 /** The PM2 names of the service and the agent. */

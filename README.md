@@ -74,9 +74,9 @@ called `<machine>-<port>`, so its URL stays the same from one run to the next.
 `tnel publish` asks before it changes anything (`-y` skips the question; so does
 running it from a script, where there is nobody to ask).
 
-The agent reads the list at startup, so `tnel publish` and `tnel unpublish`
-restart a running agent themselves (and stop it when nothing is left to
-publish).
+The agent reads the list at startup, so `tnel publish` starts the agent under
+PM2, or restarts it if it is already running; `tnel unpublish` restarts a
+running one (and stops it when nothing is left to publish).
 
 To run either half in the foreground instead — without PM2, or next to
 `pnpm dev` — use the files directly: `node serve.js`, and
