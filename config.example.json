@@ -1,6 +1,4 @@
 {
-  "token": "the same on the server and on every agent — `tnel serve` generates it",
-
   "host": "127.0.0.1",
   "domain": "",
 

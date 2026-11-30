@@ -36,8 +36,10 @@ On the public machine
 ```
 tnel serve
 ```
-The first start generates the agent token, saves it to `config.json` and prints
-it. `tnel token` prints it again.
+The first start generates the agent token, saves it to `.env` as `TNEL_TOKEN`
+and prints it. `tnel token` prints it again, and `tnel token refresh` writes a
+new one to `.env` — restart the server afterwards, and give the new token to every agent,
+since the old one stops working.
 
 On the inner network  
 ```
@@ -45,6 +47,22 @@ tnel agent 8033 --server=https://tnel.example.com --token=TOKEN
 ```
 It prints the URL each page was given, and the page appears on the server's
 list. Stop the agent and it is gone again.
+
+To keep the list instead of typing it each time, put the server in `.env` and
+let `tnel publish` write `config.json`:
+```
+# .env
+TNEL_SERVER=https://tnel.example.com
+TNEL_TOKEN=TOKEN
+```
+```
+tnel publish port=3000                              localhost:3000
+tnel publish port=8080 host=192.168.1.20 name=blog  another machine, named
+tnel publish                                        list what is configured
+tnel unpublish port=3000
+tnel agent                                          publish everything listed
+```
+A running agent reads the list at startup, so restart it after changing it.
 
 What to publish  
 ```
@@ -91,7 +109,8 @@ PM2_NAME=tnel
 ```
 
 `PORT` is the port the server listens on. `PM2_NAME` is the process name under
-PM2; the agent runs as `<PM2_NAME>-agent`.
+PM2; the agent runs as `<PM2_NAME>-agent`. On an agent's machine, `.env` is
+also where `TNEL_SERVER` and `TNEL_TOKEN` go.
 
 `config.json` (see `config.example.json`) holds the rest. The real environment
 wins over both files, and command-line options over everything.
@@ -100,7 +119,7 @@ Server
 
 | key        | environment         | default     |                                                    |
 |------------|---------------------|-------------|----------------------------------------------------|
-| `token`    | `TNEL_TOKEN`        | generated   | What an agent must present.                        |
+| `token`    | `TNEL_TOKEN`        | generated   | What an agent must present. Kept in `.env`.        |
 | `host`     | `TNEL_HOST`         | `127.0.0.1` | Address to bind — the default expects a reverse proxy in front. |
 | `domain`   | `TNEL_DOMAIN`       |             | Publish pages as `<name>.<domain>`.                |
 
@@ -110,7 +129,7 @@ Agent
 |-----------|---------------|--------------------------------------------------------------|
 | `server`  | `TNEL_SERVER` | The tnel server's URL.                                       |
 | `token`   | `TNEL_TOKEN`  | The server's token.                                          |
-| `tunnels` |               | What to publish when no target is given: `[{ "port": 8033 }, { "port": 8080, "host": "192.168.1.20", "name": "blog" }]` |
+| `tunnels` |               | What to publish when no target is given, written by `tnel publish`: `[{ "port": 8033 }, { "port": 8080, "host": "192.168.1.20", "name": "blog" }]` |
 
 
 Running in the background

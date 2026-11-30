@@ -2,8 +2,8 @@
 // tnel's settings. Two files in the project folder, with the real environment
 // on top of both:
 //
-//     .env          PORT and PM2_NAME — how this machine runs it
-//     config.json   everything else — the token, the domain, what to publish
+//     .env          PORT, PM2_NAME, the token and the agent's server
+//     config.json   everything else — the domain, what to publish
 //
 // One reader for the server, the agent and the shell scripts, so none of them
 // disagree about what is configured.
@@ -16,7 +16,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const FILE = process.env.TNEL_CONFIG ? path.resolve(process.env.TNEL_CONFIG) : path.join(ROOT, 'config.json');
-const ENV_FILE = path.join(ROOT, '.env');
+const ENV_FILE = process.env.TNEL_ENV ? path.resolve(process.env.TNEL_ENV) : path.join(ROOT, '.env');
 
 // The environment names that override a key, first one set wins.
 const ENV = {
@@ -81,6 +81,38 @@ function set(key, value) {
     fs.renameSync(tmp, FILE);
 }
 
+/**
+ * Set one NAME=value line in .env, in place if it is already there, added at
+ * the end if not. The rest of the file — comments, order — is left as it is.
+ */
+function setEnv(name, value) {
+    let text = '';
+    try {
+        text = fs.readFileSync(ENV_FILE, 'utf8');
+    } catch {
+        /* no .env yet — this creates it */
+    }
+    const line = `${name}=${value}`;
+    const existing = new RegExp(`^[ \\t]*${name}[ \\t]*=.*$`, 'm');
+    if (existing.test(text)) text = text.replace(existing, () => line);
+    else text = `${text}${text && !text.endsWith('\n') ? '\n' : ''}${line}\n`;
+
+    const tmp = `${ENV_FILE}.tmp`;
+    fs.writeFileSync(tmp, text, { mode: 0o600 });
+    fs.renameSync(tmp, ENV_FILE);
+}
+
+/** Take one key out of config.json, if the file has it. */
+function unset(key) {
+    const current = read();
+    if (!(key in current)) return false;
+    delete current[key];
+    const tmp = `${FILE}.tmp`;
+    fs.writeFileSync(tmp, `${JSON.stringify(current, null, 2)}\n`, { mode: 0o600 });
+    fs.renameSync(tmp, FILE);
+    return true;
+}
+
 if (require.main === module) {
     const [command, key, fallback = ''] = process.argv.slice(2);
     if (command !== 'get' || !key) {
@@ -91,4 +123,4 @@ if (require.main === module) {
     console.log(typeof value === 'object' ? JSON.stringify(value) : String(value));
 }
 
-module.exports = { FILE, ENV_FILE, ROOT, read, get, set };
+module.exports = { FILE, ENV_FILE, ROOT, read, get, set, setEnv, unset };

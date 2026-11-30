@@ -224,3 +224,52 @@ test('targets and server URLs are read the way they are documented', () => {
     assert.equal(agentUrl('https://tnel.example.com'), 'wss://tnel.example.com/_tnel/agent');
     assert.equal(agentUrl('tnel.example.com/'), 'wss://tnel.example.com/_tnel/agent');
 });
+
+test('tnel publish and unpublish edit tunnels in config.json', (t) => {
+    const fs = require('node:fs');
+    const os = require('node:os');
+    const path = require('node:path');
+    const { spawnSync } = require('node:child_process');
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tnel-'));
+    const file = path.join(dir, 'config.json');
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const envFile = path.join(dir, '.env');
+    fs.writeFileSync(file, JSON.stringify({ token: 'keep-me' }));
+    fs.writeFileSync(envFile, '# a comment\nPORT=4100\n');
+
+    const tnel = (...args) => spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'tnel.js'), ...args], {
+        env: { ...process.env, TNEL_CONFIG: file, TNEL_ENV: envFile, TNEL_TOKEN: '' },
+        encoding: 'utf8',
+    });
+    const saved = () => JSON.parse(fs.readFileSync(file, 'utf8'));
+
+    assert.equal(tnel('publish', 'port=3000').status, 0);
+    assert.equal(tnel('publish', 'port=8080', 'host=192.168.1.20', 'name=blog').status, 0);
+    // The same server again changes it rather than adding a second copy.
+    assert.equal(tnel('publish', 'port=3000', 'name=app').status, 0);
+    assert.deepEqual(saved(), {
+        token: 'keep-me',
+        tunnels: [{ port: 3000, name: 'app' }, { port: 8080, host: '192.168.1.20', name: 'blog' }],
+    });
+    assert.match(tnel('publish').stdout, /localhost:3000 {2}as app\n192\.168\.1\.20:8080 {2}as blog/);
+
+    // A new token goes into .env, in place the second time, and the copy in
+    // config.json goes with the first.
+    const first = tnel('token', 'refresh');
+    assert.match(first.stdout, /^[0-9a-f]{48}\n$/);
+    assert.equal(fs.readFileSync(envFile, 'utf8'), `# a comment\nPORT=4100\nTNEL_TOKEN=${first.stdout}`);
+    assert.equal(saved().token, undefined);
+    assert.equal(saved().tunnels.length, 2);
+    const second = tnel('token', 'refresh');
+    assert.notEqual(second.stdout, first.stdout);
+    assert.equal(fs.readFileSync(envFile, 'utf8'), `# a comment\nPORT=4100\nTNEL_TOKEN=${second.stdout}`);
+    assert.equal(tnel('token').stdout, second.stdout);
+    assert.equal(tnel('token', 'nope').status, 2);
+
+    assert.equal(tnel('publish', 'port=nope').status, 2);
+    assert.equal(tnel('publish', 'colour=red').status, 2);
+    assert.equal(tnel('unpublish', 'port=9999').status, 1);
+    assert.equal(tnel('unpublish', 'port=3000').status, 0);
+    assert.deepEqual(saved().tunnels, [{ port: 8080, host: '192.168.1.20', name: 'blog' }]);
+});

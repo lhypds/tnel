@@ -24,9 +24,14 @@ usage: tnel <command> [options]
   agent [TARGET...]  Publish local servers through it, in the foreground
                      (tnel agent 8033, tnel agent blog=8033 192.168.1.20:8080)
 
+  publish port=3000  Add a local server to config.json for the agent to publish
+                     (also host=192.168.1.20, name=blog; no arguments lists them)
+  unpublish port=3000  Remove it again
+
   start [agent]      Run the server — or the agent — in the background under PM2
   stop [agent]       Stop it
-  token              Print the agent token from config.json
+  token              Print the agent token
+  token refresh      Generate a new one and write it to .env
 
   version            Print the version
   help               Show this help
@@ -59,12 +64,38 @@ async function main(argv) {
             return require('./serve.js').main(rest);
         case 'agent':
             return require('./agent.js').main(rest);
+        case 'publish':
+            return require('./commands/publish.js').publish(rest);
+        case 'unpublish':
+            return require('./commands/publish.js').unpublish(rest);
         case 'start':
             return script('start.sh', rest);
         case 'stop':
             return script('stop.sh', rest);
         case 'token': {
-            const token = require('./utils/config.js').get('token', '');
+            const config = require('./utils/config.js');
+            if (rest[0] === 'refresh') {
+                // Same shape as the one `tnel serve` makes on first start.
+                const fresh = require('node:crypto').randomBytes(24).toString('hex');
+                config.setEnv('TNEL_TOKEN', fresh);
+                // .env is where the token lives; an older copy in config.json
+                // would only be a second, dead one to wonder about.
+                const moved = config.unset('token');
+                console.log(fresh);
+                // Everything but the token goes to stderr, so `tnel token
+                // refresh` can be piped or captured as it is.
+                console.error(`Saved as TNEL_TOKEN in ${config.ENV_FILE}.${moved ? ` Removed the old token from ${config.FILE}.` : ''}`);
+                if (config.get('token', '') !== fresh) {
+                    console.error('warning: TNEL_TOKEN in the environment overrides .env — unset it, or this token is not the one used.');
+                }
+                console.error('Restart the server to use it (`tnel start`), then give it to every agent: the old token stops working.');
+                return 0;
+            }
+            if (rest.length) {
+                console.error(`tnel token: unknown argument '${rest[0]}' (try: tnel token refresh)`);
+                return 2;
+            }
+            const token = config.get('token', '');
             if (!token) {
                 console.error('tnel: no token yet — `tnel serve` generates one on first start');
                 return 1;

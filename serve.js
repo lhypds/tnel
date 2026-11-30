@@ -546,7 +546,7 @@ settings (.env for the port, config.json for the rest; the environment wins):
   port      PORT in .env
   host      TNEL_HOST
   domain    TNEL_DOMAIN
-  token     TNEL_TOKEN    generated and saved on first start if not set
+  token     TNEL_TOKEN in .env    generated and saved there on first start if not set
 
 Dashboard:    GET http://HOST:PORT/
 Health check: GET http://HOST:PORT/health`);
@@ -592,8 +592,8 @@ function main(argv) {
     if (!settings.token) {
         settings.token = crypto.randomBytes(24).toString('hex');
         try {
-            config.set('token', settings.token);
-            log('info', `no token was configured — generated one and saved it to ${config.FILE}`);
+            config.setEnv('TNEL_TOKEN', settings.token);
+            log('info', `no token was configured — generated one and saved it as TNEL_TOKEN in ${config.ENV_FILE}`);
         } catch (err) {
             log('warn', `no token was configured, and the generated one could not be saved (${err.message}); it lasts until this server stops`);
         }

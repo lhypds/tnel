@@ -304,10 +304,10 @@ options:
   --token=TOKEN    The server's agent token
   -h, --help       Show this help
 
-settings (config.json, or the environment, which wins):
+settings (.env or config.json; the environment wins):
   server    TNEL_SERVER
   token     TNEL_TOKEN
-  tunnels   [{ "port": 8033 }, { "port": 8080, "host": "192.168.1.20", "name": "blog" }]`);
+  tunnels   in config.json — \`tnel publish port=8033\` adds one`);
 }
 
 function main(argv) {
@@ -327,10 +327,10 @@ function main(argv) {
         const server = options.server || config.get('server', '');
         const token = options.token || config.get('token', '');
         const tunnels = options.targets.length ? options.targets : config.get('tunnels', []);
-        if (!server) throw new Error('no server — pass --server=URL or set `server` in config.json');
-        if (!token) throw new Error('no token — pass --token=TOKEN or set `token` in config.json (the server prints it on first start)');
+        if (!server) throw new Error('no server — pass --server=URL or set TNEL_SERVER in .env');
+        if (!token) throw new Error('no token — pass --token=TOKEN or set TNEL_TOKEN in .env (the server prints it on first start)');
         if (!Array.isArray(tunnels) || tunnels.length === 0) {
-            throw new Error('nothing to publish — pass a port (tnel agent 8033) or set `tunnels` in config.json');
+            throw new Error('nothing to publish — pass a port (tnel agent 8033) or add one with `tnel publish port=8033`');
         }
         tunnels.forEach(parseTarget);
         agentUrl(server);
