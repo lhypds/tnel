@@ -99,6 +99,25 @@ is enough for most sites — not for one that builds absolute URLs in JavaScript
 in ways neither catches, and not for two published pages open side by side that
 both rely on the cookie.
 
+Locking the list
+----------------
+
+To keep the list to yourself, lock the dashboard in the server's `.env` and
+restart the server:
+
+```
+TNEL_LOCK=true
+TNEL_PASSWORD=something only you know
+```
+
+The dashboard then asks for the password before it shows anything, and a lock
+button appears at its top right; pressing it once you are in locks this browser
+again. With `TNEL_LOCK` on and no password set, nobody gets in.
+
+The lock covers the list, not the pages on it — a published page stays open to
+anyone who has its URL.
+
+
 For trying subdomains locally, `tnel serve --domain=localhost` works as is:
 browsers resolve `anything.localhost` to this machine.
 
@@ -128,6 +147,8 @@ Server
 | `token`    | `TNEL_TOKEN`        | generated   | What an agent must present. Kept in `.env`.        |
 | `host`     | `TNEL_HOST`         | `127.0.0.1` | Address to bind — the default expects a reverse proxy in front. |
 | `domain`   | `TNEL_DOMAIN`       |             | Publish pages as `<name>.<domain>`.                |
+| `lock`     | `TNEL_LOCK`         |             | `true` locks the dashboard. Kept in `.env`.        |
+| `password` | `TNEL_PASSWORD`     |             | The password that opens it. Kept in `.env`.        |
 
 Agent
 
@@ -179,7 +200,7 @@ Good to know
 
 - A published page is public. tnel checks the token of agents, not of visitors:
   anyone with the URL sees the page, and the list on the front page hands out
-  every URL. Publish only what may be seen.
+  every URL unless it is locked. Publish only what may be seen.
 - The local server sees `Host: localhost:8033` (so dev servers that only answer
   to their own name keep working) and the public one in `X-Forwarded-Host`.
 - Redirects to `http://localhost:8033/…` are rewritten to the public URL.

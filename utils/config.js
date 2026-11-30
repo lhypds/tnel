@@ -2,7 +2,7 @@
 // tnel's settings. Two files in the project folder, with the real environment
 // on top of both:
 //
-//     .env          PORT, PM2_NAME, the token and the agent's server
+//     .env          PORT, PM2_NAME, the token, the dashboard's lock and the agent's server
 //     config.json   everything else — the domain, what to publish
 //
 // One reader for the server, the agent and the shell scripts, so none of them
@@ -24,6 +24,8 @@ const ENV = {
     host: ['TNEL_HOST'],
     domain: ['TNEL_DOMAIN'],
     token: ['TNEL_TOKEN'],
+    lock: ['TNEL_LOCK'],
+    password: ['TNEL_PASSWORD'],
     server: ['TNEL_SERVER'],
     pm2_name: ['PM2_NAME'],
 };

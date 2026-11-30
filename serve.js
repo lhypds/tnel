@@ -39,6 +39,14 @@ const WEB_DIST = path.join(HERE, 'web', 'dist');
 const DEFAULTS = { host: '127.0.0.1', port: 4100 };
 
 const COOKIE = 'tnel';
+// The dashboard's own cookie, for a visitor who gave the password while it is
+// locked. Its path keeps it away from the published pages, which share this
+// origin under /t/<id>/.
+const SESSION_COOKIE = 'tnel_auth';
+const SESSION_PATH = '/_tnel/';
+const SESSION_DAYS = 30;
+// Wrong passwords allowed per minute, from everyone together.
+const MAX_FAILURES = 10;
 const PING_MS = 30000;
 
 // Same-origin only: the dashboard is its own bundle and its own API.
@@ -94,7 +102,7 @@ function cookieTunnel(req) {
  * The server: the dashboard, the agents' endpoint and the published pages, all
  * on one port.
  *
- * @param {{token: string, domain?: string}} settings
+ * @param {{token: string, domain?: string, password?: string, locked?: boolean}} settings
  * @returns {{server: http.Server, tunnels: Map<string, object>, close(): void}}
  */
 function createServer(settings) {
@@ -102,6 +110,16 @@ function createServer(settings) {
     const agents = new Set();
     const domain = String(settings.domain || '').toLowerCase().replace(/^\.+|\.+$/g, '');
     const tokenDigest = digest(settings.token);
+
+    // The dashboard's lock. Locked, the list is only given to a visitor who has
+    // entered the password. Locked with no password set, it opens for nobody:
+    // better than a lock that quietly is not one.
+    const password = String(settings.password || '');
+    const locked = Boolean(settings.locked);
+    // What the session cookie holds: derived from the password, so it survives
+    // a restart and stops working when the password changes.
+    const sessionDigest = digest(crypto.createHmac('sha256', digest(password)).update('tnel dashboard session').digest('hex'));
+    let failures = [];
 
     /** The public URL of a tunnel, as seen from wherever `req` reached this server. */
     function urlFor(id, req) {
@@ -424,9 +442,53 @@ function createServer(settings) {
 
     app.get('/health', (req, res) => sendText(res, 200, 'ok'));
 
-    app.get('/_tnel/api/status', (req, res) => {
+    function hasSession(req) {
+        const match = /(?:^|;\s*)tnel_auth=([a-f0-9]+)/.exec(String(req.headers.cookie || ''));
+        return Boolean(password) && Boolean(match) && crypto.timingSafeEqual(digest(match[1]), sessionDigest);
+    }
+
+    const api = (req, res, next) => {
         dashboardHeaders(res);
         res.set('cache-control', 'no-store');
+        next();
+    };
+    // JSON bodies only: a form on another site cannot send one without asking first.
+    const body = [api, express.json({ limit: '1kb' }), (req, res, next) => {
+        if (req.is('application/json') && req.body && typeof req.body === 'object') next();
+        else res.status(400).json({ error: 'expected a JSON body' });
+    }];
+
+    // The password, for a session: the cookie that opens a locked dashboard.
+    app.post('/_tnel/api/login', body, (req, res) => {
+        const now = Date.now();
+        failures = failures.filter((at) => now - at < 60000);
+        if (failures.length >= MAX_FAILURES) {
+            res.status(429).json({ error: 'too many attempts — try again in a minute' });
+            return;
+        }
+        if (!password || !crypto.timingSafeEqual(digest(String(req.body.password || '')), digest(password))) {
+            failures.push(now);
+            log('warn', `dashboard: wrong password from ${req.headers['x-forwarded-for'] || req.socket.remoteAddress}`);
+            res.status(401).json({ error: 'wrong password' });
+            return;
+        }
+        const value = crypto.createHmac('sha256', digest(password)).update('tnel dashboard session').digest('hex');
+        const secure = protoOf(req) === 'https' ? '; Secure' : '';
+        res.setHeader('set-cookie', `${SESSION_COOKIE}=${value}; Path=${SESSION_PATH}; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; SameSite=Strict${secure}`);
+        res.json({ locked });
+    });
+
+    // The lock button: forget this browser's session, so the password is asked for again.
+    app.post('/_tnel/api/logout', body, (req, res) => {
+        res.setHeader('set-cookie', `${SESSION_COOKIE}=; Path=${SESSION_PATH}; Max-Age=0; HttpOnly; SameSite=Strict`);
+        res.json({ locked });
+    });
+
+    app.get('/_tnel/api/status', api, (req, res) => {
+        if (locked && !hasSession(req)) {
+            res.status(401).json({ locked: true });
+            return;
+        }
         const list = [...tunnels.values()]
             .sort((a, b) => a.hostname.localeCompare(b.hostname) || a.port - b.port)
             .map((tunnel) => ({
@@ -436,7 +498,7 @@ function createServer(settings) {
                 url: urlFor(tunnel.id, req),
                 connectedAt: tunnel.connectedAt,
             }));
-        res.json({ tunnels: list });
+        res.json({ tunnels: list, locked });
     });
 
     // The built React app. It lives under /_tnel/ so that nothing but "/"
@@ -547,6 +609,8 @@ settings (.env for the port, config.json for the rest; the environment wins):
   host      TNEL_HOST
   domain    TNEL_DOMAIN
   token     TNEL_TOKEN in .env    generated and saved there on first start if not set
+  lock      TNEL_LOCK in .env     true to ask for the password before showing the dashboard
+  password  TNEL_PASSWORD in .env the password that opens it
 
 Dashboard:    GET http://HOST:PORT/
 Health check: GET http://HOST:PORT/health`);
@@ -580,6 +644,8 @@ function main(argv) {
             port: Number(options.port || config.get('port', DEFAULTS.port)),
             domain: options.domain !== undefined ? options.domain : config.get('domain', ''),
             token: options.token || config.get('token', ''),
+            password: String(config.get('password', '')),
+            locked: /^(1|true|yes|on)$/i.test(String(config.get('lock', ''))),
         };
         if (!Number.isInteger(settings.port)) throw new Error('port must be an integer');
     } catch (err) {
@@ -618,6 +684,11 @@ function main(argv) {
         log('info', settings.domain
             ? `pages are published as <id>.${settings.domain}`
             : 'pages are published under /t/<id>/ (set `domain` for <id>.DOMAIN)');
+        if (settings.locked && !settings.password) {
+            log('warn', 'TNEL_LOCK is on but TNEL_PASSWORD is not set — the dashboard cannot be opened until it is');
+        } else if (settings.locked) {
+            log('info', 'the dashboard is locked: it asks for the password');
+        }
     });
 
     const shutdown = (signal) => {

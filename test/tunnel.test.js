@@ -273,3 +273,61 @@ test('tnel publish and unpublish edit tunnels in config.json', (t) => {
     assert.equal(tnel('unpublish', 'port=3000').status, 0);
     assert.deepEqual(saved().tunnels, [{ port: 8080, host: '192.168.1.20', name: 'blog' }]);
 });
+
+test('a locked dashboard gives the list only to someone with the password', async (t) => {
+    const { port } = await setup(t, { locked: true, password: 'open sesame' });
+    const json = { 'content-type': 'application/json' };
+    const post = (pathName, body, headers = {}) => request(port, pathName, {
+        method: 'POST', headers: { ...json, ...headers }, body: JSON.stringify(body),
+    });
+
+    let status = await request(port, '/_tnel/api/status');
+    assert.equal(status.status, 401);
+    assert.equal(JSON.parse(status.body).tunnels, undefined);
+
+    // Not with a wrong password, a made-up cookie, or a form posted from another site.
+    assert.equal((await post('/_tnel/api/login', { password: 'nope' })).status, 401);
+    assert.equal((await request(port, '/_tnel/api/status', { headers: { cookie: 'tnel_auth=abcdef' } })).status, 401);
+    const form = await request(port, '/_tnel/api/login', {
+        method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'password=open+sesame',
+    });
+    assert.equal(form.status, 400);
+
+    const login = await post('/_tnel/api/login', { password: 'open sesame' });
+    assert.equal(login.status, 200);
+    const setCookie = login.headers['set-cookie'][0];
+    assert.match(setCookie, /Path=\/_tnel\/; .*HttpOnly; SameSite=Strict/);
+    const cookie = setCookie.split(';')[0];
+
+    status = await request(port, '/_tnel/api/status', { headers: { cookie } });
+    assert.equal(status.status, 200);
+    assert.equal(JSON.parse(status.body).locked, true);
+    assert.equal(JSON.parse(status.body).tunnels.length, 2);
+
+    // The pages themselves are not behind the lock.
+    assert.equal((await request(port, '/t/site/')).status, 200);
+
+    // The lock button takes the cookie back.
+    const logout = await post('/_tnel/api/logout', {}, { cookie });
+    assert.match(logout.headers['set-cookie'][0], /^tnel_auth=; .*Max-Age=0/);
+});
+
+test('unlocked needs no password; locked without one opens for nobody; guesses are limited', async (t) => {
+    const open = await setup(t, { password: 'pw' });
+    const status = await request(open.port, '/_tnel/api/status');
+    assert.equal(status.status, 200);
+    assert.equal(JSON.parse(status.body).locked, false);
+
+    const json = { 'content-type': 'application/json' };
+    const login = (port, password) => request(port, '/_tnel/api/login', {
+        method: 'POST', headers: json, body: JSON.stringify({ password }),
+    });
+
+    const shut = await setup(t, { locked: true });
+    assert.equal((await request(shut.port, '/_tnel/api/status')).status, 401);
+    assert.equal((await login(shut.port, '')).status, 401);
+
+    const guessed = await setup(t, { locked: true, password: 'pw' });
+    for (let i = 0; i < 10; i += 1) assert.equal((await login(guessed.port, 'x')).status, 401);
+    assert.equal((await login(guessed.port, 'pw')).status, 429);
+});

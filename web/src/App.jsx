@@ -1,22 +1,45 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import EmptyState from './components/EmptyState/EmptyState.jsx';
+import LockButton from './components/LockButton/LockButton.jsx';
+import PasswordForm from './components/PasswordForm/PasswordForm.jsx';
 import RefreshButton from './components/RefreshButton/RefreshButton.jsx';
 import { POLL_MS } from './pollInterval.js';
 
 // The whole dashboard: what is published right now, one row per page — the
 // machine it lives on, the port it listens on there, and the URL it has here.
+//
+// When the server is locked (TNEL_LOCK in its .env) the list is only given to a
+// browser that has entered the password, and a lock button sits at the top
+// right: it locks this browser again.
+
+function post(path, body) {
+  return fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
 
 export default function App() {
   const [data, setData] = useState(null);
+  // Locked, and this browser has not given the password.
+  const [shut, setShut] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const cancelledRef = useRef(false);
+  const passwordRef = useRef(null);
 
   const load = useCallback(() => {
     setRefreshing(true);
     return fetch('/_tnel/api/status')
-      .then((res) => res.json())
+      .then((res) => {
+        if (res.status === 401) return { shut: true };
+        if (!res.ok) throw new Error(`status ${res.status}`);
+        return res.json();
+      })
       .then((json) => {
-        if (!cancelledRef.current) setData(json);
+        if (cancelledRef.current) return;
+        setShut(Boolean(json.shut));
+        setData(json.shut ? null : json);
       })
       .catch(() => {
         /* transient network error — the next poll tries again */
@@ -36,7 +59,32 @@ export default function App() {
     };
   }, [load]);
 
+  /** Resolves to what went wrong, or to nothing when the password was right. */
+  const enter = useCallback((password) => (
+    post('/_tnel/api/login', { password })
+      .then((res) => {
+        if (res.ok) return load().then(() => '');
+        if (res.status === 401) return 'Wrong password.';
+        if (res.status === 429) return 'Too many attempts. Try again in a minute.';
+        return 'That did not work. Try again.';
+      })
+      .catch(() => 'The server could not be reached.')
+  ), [load]);
+
+  const lock = useCallback(() => {
+    if (shut) {
+      passwordRef.current?.focus();
+      return;
+    }
+    post('/_tnel/api/logout', {})
+      .catch(() => {
+        /* the reload below shows what the server ended up with */
+      })
+      .then(load);
+  }, [shut, load]);
+
   const tunnels = data?.tunnels;
+  const locked = shut || Boolean(data?.locked);
 
   return (
     <main>
@@ -44,8 +92,11 @@ export default function App() {
         <h1>tnel</h1>
         <div className="header-actions">
           <RefreshButton onRefresh={load} loading={refreshing} />
+          {locked && <LockButton open={!shut} onClick={lock} />}
         </div>
       </div>
+
+      {shut && <PasswordForm inputRef={passwordRef} onSubmit={enter} />}
 
       <section aria-label="Pages">
         {tunnels && tunnels.length === 0 && (
