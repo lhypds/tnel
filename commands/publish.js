@@ -133,8 +133,10 @@ async function publish(args) {
 
     const at = tunnels.findIndex((existing) => same(existing, target));
     if (at >= 0 && JSON.stringify(tunnels[at]) === JSON.stringify(entry)) {
+        // Nothing to write, but the agent is still (re)started: publishing
+        // again is how to bring a page back that is not up.
         console.log(`${describe(entry)} is already in ${config.FILE}.`);
-        return 0;
+        return apply(tunnels.length, true);
     }
     // The same server again is a change to it (a new name), not a second copy.
     if (at >= 0 && !target.name && tunnels[at].name) entry.name = tunnels[at].name;
