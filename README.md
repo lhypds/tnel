@@ -172,6 +172,7 @@ tnel start service  the server
 tnel start agent    the agent
 tnel stop [service|agent]
 tnel restart [service|agent]
+tnel status         whether each is running, and for how long
 ```
 
 `stop` and `restart` ask the same way when neither is named. Run from a script,

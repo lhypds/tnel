@@ -26,6 +26,7 @@ usage: tnel <command> [options]
                            one with the arrow keys
   stop [service|agent]     Stop it
   restart [service|agent]  Stop it and start it again
+  status                   Show whether the service and the agent are running
 
   publish port=3000        Have the agent publish a local server (also
                            host=192.168.1.20, name=blog; no arguments lists them)
@@ -65,6 +66,8 @@ async function main(argv) {
             return require('./commands/service.js').stop(rest);
         case 'restart':
             return require('./commands/service.js').restart(rest);
+        case 'status':
+            return require('./commands/service.js').status(rest);
         case 'update':
             return require('./commands/update.js').update(rest);
         case 'token': {
