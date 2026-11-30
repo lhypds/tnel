@@ -1,5 +1,6 @@
 // tnel set / tnel config — change the settings kept in .env.
 //
+//     tnel set                       pick a key with ↑/↓, then type its value
 //     tnel set token=abc123
 //     tnel set server=https://tnel.example.com
 //     tnel set server=… token=…     several at once
@@ -7,9 +8,11 @@
 'use strict';
 
 const fs = require('node:fs');
+const readline = require('node:readline');
 
 const config = require('../utils/config.js');
 const spawn = require('../utils/spawn.js');
+const { choose } = require('./service.js');
 
 // What `tnel set` can change, and the .env line each one is written as.
 const KEYS = {
@@ -22,9 +25,10 @@ const KEYS = {
 };
 
 function usage() {
-    console.log(`usage: tnel set KEY=VALUE [KEY=VALUE ...]
+    console.log(`usage: tnel set [KEY=VALUE ...]
 
-Write settings to ${config.ENV_FILE}.
+Write settings to ${config.ENV_FILE}. With no arguments, pick the key with
+↑/↓ and Enter, then type its value.
 
   token=TOKEN        the server's token (TNEL_TOKEN)
   server=URL         the tnel server the agent connects to (TNEL_SERVER)
@@ -51,10 +55,53 @@ function parse(args) {
     return out;
 }
 
+/** A line of text from the keyboard; resolves to null when cancelled (Ctrl+C, Ctrl+D). */
+function question(prompt) {
+    return new Promise((resolve) => {
+        const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+        let answered = false;
+        rl.question(prompt, (answer) => {
+            answered = true;
+            rl.close();
+            resolve(answer);
+        });
+        rl.on('SIGINT', () => rl.close());
+        rl.on('close', () => {
+            if (answered) return;
+            process.stdout.write('\n');
+            resolve(null);
+        });
+    });
+}
+
+/** No arguments, someone at the keyboard: pick a key with ↑/↓, then type its value. */
+async function interactive() {
+    const env = config.readEnvFile();
+    const keys = Object.keys(KEYS);
+    const width = Math.max(...keys.map((k) => k.length));
+    const shown = (key) => {
+        const value = env[KEYS[key]];
+        if (!value) return '(not set)';
+        return key === 'password' ? '********' : value;
+    };
+    const picked = await choose('Set which? (↑/↓, Enter)', keys.map((k) => `${k.padEnd(width)}  ${shown(k)}`));
+    if (picked === null) return 1;
+
+    const key = keys[picked];
+    const value = await question(`${key} (${KEYS[key]}): `);
+    if (value === null) return 1;
+    return set([`${key}=${value.trim()}`]);
+}
+
 async function set(args) {
-    if (!args.length || args[0] === 'help' || args[0] === '-h' || args[0] === '--help') {
+    if (!args.length) {
+        if (process.stdin.isTTY && process.stdout.isTTY) return interactive();
         usage();
-        return args.length ? 0 : 2;
+        return 2;
+    }
+    if (args[0] === 'help' || args[0] === '-h' || args[0] === '--help') {
+        usage();
+        return 0;
     }
     let entries;
     try {

@@ -125,4 +125,4 @@ if (require.main === module) {
     console.log(typeof value === 'object' ? JSON.stringify(value) : String(value));
 }
 
-module.exports = { FILE, ENV_FILE, ROOT, read, get, set, setEnv, unset };
+module.exports = { FILE, ENV_FILE, ROOT, read, readEnvFile, get, set, setEnv, unset };

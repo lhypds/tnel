@@ -32,8 +32,9 @@ usage: tnel <command> [options]
                            host=192.168.1.20, name=blog; no arguments lists them)
   unpublish port=3000      Remove it again
 
-  set token=… server=…     Write settings to .env (also port, lock, password,
-                           pm2_name)
+  set [token=… server=…]   Write settings to .env (also port, lock, password,
+                           pm2_name); with no arguments, pick one with the
+                           arrow keys and type its value
   config                   Open .env in vim
 
   token                    Print the agent token
