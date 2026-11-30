@@ -139,6 +139,9 @@ PORT=4100
 PM2_NAME=tnel
 ```
 
+`tnel set token=… server=…` writes these to `.env` (also `port`, `lock`,
+`password`, `pm2_name`); `tnel config` opens `.env` in vim.
+
 `PORT` is the port the server listens on. `PM2_NAME` is the process name under
 PM2; the agent runs as `<PM2_NAME>-agent`. On an agent's machine, `.env` is
 also where `TNEL_SERVER` and `TNEL_TOKEN` go.

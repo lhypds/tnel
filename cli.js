@@ -32,6 +32,10 @@ usage: tnel <command> [options]
                            host=192.168.1.20, name=blog; no arguments lists them)
   unpublish port=3000      Remove it again
 
+  set token=… server=…     Write settings to .env (also port, lock, password,
+                           pm2_name)
+  config                   Open .env in vim
+
   token                    Print the agent token
   token refresh            Generate a new one and write it to .env
 
@@ -68,6 +72,10 @@ async function main(argv) {
             return require('./commands/service.js').restart(rest);
         case 'status':
             return require('./commands/service.js').status(rest);
+        case 'set':
+            return require('./commands/settings.js').set(rest);
+        case 'config':
+            return require('./commands/settings.js').edit(rest);
         case 'update':
             return require('./commands/update.js').update(rest);
         case 'token': {
