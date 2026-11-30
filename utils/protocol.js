@@ -16,7 +16,8 @@
 // connection in both directions.
 //
 // Text frames are the control channel, JSON: the agent's `register` and the
-// server's `registered`.
+// server's `registered`, and the server's `unlinked` when a page is removed
+// from the dashboard.
 'use strict';
 
 const T = { OPEN: 1, HEAD: 2, DATA: 3, END: 4, RESET: 5 };

@@ -79,7 +79,7 @@ function parseTarget(value) {
  */
 function createAgent(options) {
     const url = agentUrl(options.server);
-    const wanted = options.tunnels.map(parseTarget);
+    let wanted = options.tunnels.map(parseTarget);
     let ws = null;
     let closed = false;
     let retry = RETRY_MIN_MS;
@@ -139,6 +139,15 @@ function createAgent(options) {
                 try {
                     message = JSON.parse(data.toString());
                 } catch {
+                    return;
+                }
+                // Unlinked from the dashboard: stop answering for it, and leave
+                // it out when registering again after a reconnect.
+                if (message && message.type === 'unlinked') {
+                    const target = targets.get(message.id);
+                    targets.delete(message.id);
+                    if (target) wanted = wanted.filter((want) => !(want.host === target.host && want.port === target.port));
+                    log('info', `${message.id} was unlinked from the dashboard`);
                     return;
                 }
                 if (!message || message.type !== 'registered') return;

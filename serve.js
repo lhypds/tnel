@@ -502,6 +502,25 @@ function createServer(settings) {
         res.json({ tunnels: list, locked });
     });
 
+    // The unlink button on a row: stop publishing that page. The agent is told
+    // too, so it does not publish it again when it reconnects.
+    app.post('/_tnel/api/unlink', body, (req, res) => {
+        if (locked && !hasSession(req)) {
+            res.status(401).json({ locked: true });
+            return;
+        }
+        const id = String(req.body.id || '');
+        const tunnel = tunnels.get(id);
+        if (!tunnel) {
+            res.status(404).json({ error: `nothing is published as '${id}'` });
+            return;
+        }
+        tunnels.delete(id);
+        log('info', `unlinked ${id} from the dashboard`);
+        if (tunnel.agent.ws.readyState === 1) tunnel.agent.ws.send(JSON.stringify({ type: 'unlinked', id }));
+        res.json({ ok: true });
+    });
+
     // The built React app. It lives under /_tnel/ so that nothing but "/"
     // itself is taken from the paths a published page might ask for.
     app.use('/_tnel', express.static(WEB_DIST, { index: false, setHeaders: dashboardHeaders }));

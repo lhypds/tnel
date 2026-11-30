@@ -3,6 +3,7 @@ import EmptyState from './components/EmptyState/EmptyState.jsx';
 import LockButton from './components/LockButton/LockButton.jsx';
 import PasswordForm from './components/PasswordForm/PasswordForm.jsx';
 import RefreshButton from './components/RefreshButton/RefreshButton.jsx';
+import UnlinkButton from './components/UnlinkButton/UnlinkButton.jsx';
 import { POLL_MS } from './pollInterval.js';
 
 // The whole dashboard: what is published right now, one row per page — the
@@ -83,6 +84,25 @@ export default function App() {
       .then(load);
   }, [shut, load]);
 
+  // Ids being unlinked right now, so their buttons cannot be pressed twice.
+  const [unlinking, setUnlinking] = useState(() => new Set());
+
+  const unlink = useCallback((id) => {
+    setUnlinking((prev) => new Set(prev).add(id));
+    post('/_tnel/api/unlink', { id })
+      .catch(() => {
+        /* the reload below shows what the server ended up with */
+      })
+      .then(load)
+      .finally(() => {
+        setUnlinking((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+      });
+  }, [load]);
+
   const tunnels = data?.tunnels;
   const locked = shut || Boolean(data?.locked);
 
@@ -115,6 +135,7 @@ export default function App() {
               <span role="columnheader">Hostname</span>
               <span role="columnheader">Port</span>
               <span role="columnheader">Page</span>
+              <span role="columnheader" className="visually-hidden">Actions</span>
             </div>
             {tunnels.map((tunnel) => (
               <div className="row" role="row" key={tunnel.id}>
@@ -122,6 +143,9 @@ export default function App() {
                 <span role="cell">{tunnel.port}</span>
                 <span role="cell">
                   <a href={tunnel.url} target="_blank" rel="noopener noreferrer">{tunnel.url}</a>
+                </span>
+                <span role="cell" className="row-actions">
+                  <UnlinkButton onClick={() => unlink(tunnel.id)} disabled={unlinking.has(tunnel.id)} />
                 </span>
               </div>
             ))}
