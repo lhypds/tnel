@@ -32,6 +32,12 @@ pnpm run build      # the dashboard
 ./install.sh        # optional: puts `tnel` on your PATH
 ```
 
+On Windows, from cmd or PowerShell in the checkout, `install.bat` does what
+`install.sh` does: it adds `%USERPROFILE%\.local\bin\tnel.cmd` and says how to
+put that folder on PATH if it is not there yet. `uninstall.bat` removes it.
+Every `tnel` command works there as it does on macOS and Linux; only the `.sh`
+scripts (`restart.sh`, used for deploys) need bash.
+
 On the public machine  
 ```
 tnel serve

@@ -1,9 +1,10 @@
-// The `tnel` command: one name for the server, the agent and the PM2 scripts.
+// The `tnel` command: one name for the server, the agent and running either
+// under PM2. Nothing here goes through a shell script, so every command is the
+// same on Windows as on macOS and Linux.
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 
 const HERE = __dirname;
 
@@ -39,12 +40,6 @@ usage: tnel <command> [options]
 \`tnel serve --help\` and \`tnel agent --help\` list each one's options.`);
 }
 
-function script(name, args) {
-    const result = spawnSync(path.join(HERE, name), args, { stdio: 'inherit' });
-    if (result.error) throw result.error;
-    return result.status === null ? 1 : result.status;
-}
-
 async function main(argv) {
     const [command, ...rest] = argv;
 
@@ -69,9 +64,9 @@ async function main(argv) {
         case 'unpublish':
             return require('./commands/publish.js').unpublish(rest);
         case 'start':
-            return script('start.sh', rest);
+            return require('./commands/service.js').start(rest);
         case 'stop':
-            return script('stop.sh', rest);
+            return require('./commands/service.js').stop(rest);
         case 'token': {
             const config = require('./utils/config.js');
             if (rest[0] === 'refresh') {
