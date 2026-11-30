@@ -7,21 +7,18 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 
 const config = require('../utils/config.js');
+const spawn = require('../utils/spawn.js');
 const service = require('./service.js');
 
-// On Windows pnpm and pm2 are .cmd files, which only a shell can run.
-const SHELL = process.platform === 'win32';
-
 function run(command, args) {
-    const result = spawnSync(command, args, { cwd: config.ROOT, shell: SHELL, stdio: 'inherit' });
+    const result = spawn.run(command, args, { cwd: config.ROOT, stdio: 'inherit' });
     return result.error ? 127 : result.status;
 }
 
 function capture(command, args) {
-    const result = spawnSync(command, args, { cwd: config.ROOT, shell: SHELL, encoding: 'utf8' });
+    const result = spawn.run(command, args, { cwd: config.ROOT, encoding: 'utf8' });
     return result.error || result.status !== 0 ? null : result.stdout;
 }
 

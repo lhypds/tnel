@@ -6,22 +6,13 @@
 'use strict';
 
 const readline = require('node:readline');
-const { spawnSync } = require('node:child_process');
 
 const config = require('../utils/config.js');
-
-// On Windows pm2 is pm2.cmd, which only a shell can run.
-const SHELL = process.platform === 'win32';
-
-/** Arguments are joined into one line for the Windows shell, so quote what has spaces. */
-function quote(arg) {
-    return SHELL && /[\s"]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
-}
+const { run } = require('../utils/spawn.js');
 
 function pm2(args, quiet) {
-    const result = spawnSync('pm2', args.map(quote), {
+    const result = run('pm2', args, {
         cwd: config.ROOT,
-        shell: SHELL,
         stdio: quiet ? 'ignore' : 'inherit',
     });
     return result.error ? 127 : result.status;
@@ -29,7 +20,7 @@ function pm2(args, quiet) {
 
 /** PM2's process list, or null when pm2 is missing or answers nonsense. */
 function processes() {
-    const result = spawnSync('pm2', ['jlist'], { cwd: config.ROOT, shell: SHELL, encoding: 'utf8' });
+    const result = run('pm2', ['jlist'], { cwd: config.ROOT, encoding: 'utf8' });
     if (result.error || result.status !== 0) return null;
     // pm2 can print notices before the JSON — "[PM2] Spawning PM2 daemon",
     // "[PM2][WARN] …" — which start with a bracket too. The list is the line
