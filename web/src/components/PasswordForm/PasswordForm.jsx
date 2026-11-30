@@ -31,18 +31,20 @@ export default function PasswordForm({ inputRef, onSubmit }) {
         aria-label="This page is locked."
         onSubmit={submit}
       >
-        <input
-          ref={inputRef}
-          className={styles.input}
-          type="password"
-          autoComplete="current-password"
-          aria-label="Password"
-          placeholder="Password"
-          autoFocus
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <p className={styles.text}>This page is locked.</p>
+        <div className={styles.fields}>
+          <input
+            ref={inputRef}
+            className={styles.input}
+            type="password"
+            autoComplete="current-password"
+            aria-label="Password"
+            placeholder="Password"
+            autoFocus
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <button className={styles.submit} type="submit" disabled={!password || busy}>Unlock</button>
+        </div>
         {error && <p className={styles.error} role="alert">{error}</p>}
       </form>
     </div>

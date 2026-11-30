@@ -99,6 +99,11 @@ export default function App() {
       {shut && <PasswordForm inputRef={passwordRef} onSubmit={enter} />}
 
       <section aria-label="Pages">
+        {shut && (
+          <EmptyState>
+            <p>This page is locked.</p>
+          </EmptyState>
+        )}
         {tunnels && tunnels.length === 0 && (
           <EmptyState>
             <p>Nothing is published yet.</p>
