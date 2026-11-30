@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import styles from './PasswordForm.module.css';
 
-// What a locked dashboard shows instead of the list.
+// What a locked dashboard shows instead of the list: a modal over the page,
+// asking for the password. Enter sends it; the modal goes once it was right.
 export default function PasswordForm({ inputRef, onSubmit }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -22,9 +23,14 @@ export default function PasswordForm({ inputRef, onSubmit }) {
   };
 
   return (
-    <form className={styles.form} onSubmit={submit}>
-      <p className={styles.text}>This page is locked.</p>
-      <div className={styles.fields}>
+    <div className={styles.overlay}>
+      <form
+        className={styles.modal}
+        role="dialog"
+        aria-modal="true"
+        aria-label="This page is locked."
+        onSubmit={submit}
+      >
         <input
           ref={inputRef}
           className={styles.input}
@@ -36,9 +42,9 @@ export default function PasswordForm({ inputRef, onSubmit }) {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <button className={styles.submit} type="submit" disabled={!password || busy}>Open</button>
-      </div>
-      {error && <p className={styles.error} role="alert">{error}</p>}
-    </form>
+        <p className={styles.text}>This page is locked.</p>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+      </form>
+    </div>
   );
 }
