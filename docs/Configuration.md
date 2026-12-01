@@ -15,16 +15,18 @@ PM2_NAME=tnel
 PM2; the agent runs as `<PM2_NAME>-agent`. On an agent's machine, `.env` is
 also where `SERVER` and `TOKEN` go.
 
-`config.json` (see `config.example.json`) holds the rest. The real environment
+`config.json` holds the rest. The real environment
 wins over both files, and command-line options over everything.
 
 ## Setting up config.json
 
-`./setup.sh` (`setup.bat` on Windows) copies `config.example.json` to
-`config.json`. Open it with `tnel config`, or any editor. It is one JSON object;
-leave out a key, or leave it blank (`""`), and the default applies.
+`config.json` is optional: every key has a default, and `tnel publish` creates
+the file when it first adds something. Open it with `tnel config`, or any
+editor. It is one JSON object; leave out a key, or leave it blank (`""`), and
+the default applies.
 
-On the **server**, set the address to bind:
+On the **server**, nothing is needed here. To bind another address than the
+default `127.0.0.1`:
 
 ```json
 {

@@ -1,18 +1,19 @@
 # Getting started
 
 ```
-./setup.sh          # pnpm install, then creates .env and config.json from the examples
+./setup.sh          # pnpm install, then creates .env from .env.example
 pnpm run build      # the dashboard
 ./install.sh        # optional: puts `tnel` on your PATH
 ```
 
-`setup.sh` leaves a `.env` or `config.json` that is already there alone. The
-copies are the examples as they are — edit them for this machine.
+`setup.sh` leaves a `.env` that is already there alone. The copy is the
+example as it is — edit it for this machine. `config.json` is not needed to
+start: `tnel publish` creates it, and `tnel config` opens it.
 
 On Windows, from cmd or PowerShell in the checkout, `install.bat` does what
 `install.sh` does: it adds `%USERPROFILE%\.local\bin\tnel.cmd` and says how to
 put that folder on PATH if it is not there yet. `uninstall.bat` removes it.
-`setup.bat` is `setup.sh`: it runs `pnpm install` and creates `.env` and `config.json`.
+`setup.bat` is `setup.sh`: it runs `pnpm install` and creates `.env`.
 Every `tnel` command works there as it does on macOS and Linux; only the `.sh`
 scripts (`restart.sh`, used for deploys) need bash.
 

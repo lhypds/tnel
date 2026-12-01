@@ -127,8 +127,7 @@ async function edit(args) {
         return 2;
     }
     if (!fs.existsSync(config.FILE)) {
-        // An empty object, not config.example.json: the example's tunnels and
-        // server would go live the moment the file was saved.
+        // Start from an empty object; every key has a default.
         fs.writeFileSync(config.FILE, '{}\n', { mode: 0o600 });
     }
     const editor = process.platform === 'win32' ? 'notepad' : 'vim';

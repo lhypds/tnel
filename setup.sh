@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Installs the dependencies (pnpm install), then creates .env and config.json
-# in this checkout from .env.example and config.example.json. A file that is
-# already there is left as it is.
+# Installs the dependencies (pnpm install), then creates .env in this checkout
+# from .env.example. A .env that is already there is left as it is.
 #
 #   ./setup.sh
 set -euo pipefail
@@ -26,14 +25,13 @@ create() {
         exit 1
     fi
     cp "$1" "$2"
-    # Both hold the token; keep them to this user.
+    # It holds the token; keep it to this user.
     chmod 600 "$2"
     echo "Created $2 from $1"
 }
 
 create .env.example .env
-create config.example.json config.json
 
 echo
-echo "Edit them for this machine, then:"
+echo "Edit it for this machine, then:"
 echo "  tnel start"
