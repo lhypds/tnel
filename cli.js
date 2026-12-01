@@ -35,7 +35,7 @@ usage: tnel <command> [options]
   set [token=… server=…]   Write settings to .env (also port, lock, password,
                            pm2_name); with no arguments, pick one with the
                            arrow keys and type its value
-  config                   Open .env in vim
+  config                   Open config.json in vim
 
   token                    Print the agent token
   token refresh            Generate a new one and write it to .env

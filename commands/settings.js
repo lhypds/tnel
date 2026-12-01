@@ -1,10 +1,10 @@
-// tnel set / tnel config — change the settings kept in .env.
+// tnel set / tnel config — change tnel's settings.
 //
 //     tnel set                       pick a key with ↑/↓, then type its value
 //     tnel set token=abc123
 //     tnel set server=https://tnel.example.com
-//     tnel set server=… token=…     several at once
-//     tnel config                    open .env in vim
+//     tnel set server=… token=…     several at once (all written to .env)
+//     tnel config                    open config.json in vim
 'use strict';
 
 const fs = require('node:fs');
@@ -126,16 +126,15 @@ async function edit(args) {
         console.error('usage: tnel config');
         return 2;
     }
-    if (!fs.existsSync(config.ENV_FILE)) {
-        // Start from the example, so every setting is there with its comment.
-        const example = `${config.ENV_FILE}.example`;
-        const text = fs.existsSync(example) ? fs.readFileSync(example, 'utf8') : '';
-        fs.writeFileSync(config.ENV_FILE, text, { mode: 0o600 });
+    if (!fs.existsSync(config.FILE)) {
+        // An empty object, not config.example.json: the example's tunnels and
+        // server would go live the moment the file was saved.
+        fs.writeFileSync(config.FILE, '{}\n', { mode: 0o600 });
     }
     const editor = process.platform === 'win32' ? 'notepad' : 'vim';
-    const result = spawn.run(editor, [config.ENV_FILE], { stdio: 'inherit' });
+    const result = spawn.run(editor, [config.FILE], { stdio: 'inherit' });
     if (result.error) {
-        console.error(`tnel config: could not run ${editor} — edit ${config.ENV_FILE} by hand`);
+        console.error(`tnel config: could not run ${editor} — edit ${config.FILE} by hand`);
         return 1;
     }
     return result.status || 0;
