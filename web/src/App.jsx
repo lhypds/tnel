@@ -9,8 +9,8 @@ import UnlinkButton from './components/UnlinkButton/UnlinkButton.jsx';
 import { POLL_MS } from './pollInterval.js';
 
 // The whole dashboard: what is published right now, one row per page — its
-// name (as published, or <hostname>-<port>), the port it listens on, and the
-// URL it has here. The info button opens the rest in a modal.
+// name (as published, or <hostname>-<port>) and the URL it has here. The info
+// button opens the rest (host, port, ...) in a modal.
 //
 // When the server is locked (PASSWORD set in its .env) the list is only given to a
 // browser that has entered the password, and a lock button sits at the top
@@ -141,14 +141,12 @@ export default function App() {
           <div className="list" role="table">
             <div className="row row-head" role="row">
               <span role="columnheader">Name</span>
-              <span role="columnheader">Port</span>
               <span role="columnheader">Page</span>
               <span role="columnheader" className="visually-hidden">Actions</span>
             </div>
             {tunnels.map((tunnel) => (
               <div className="row" role="row" key={tunnel.id}>
                 <span role="cell">{tunnel.name}</span>
-                <span role="cell">{tunnel.port}</span>
                 <span role="cell">
                   <a href={tunnel.url} target="_blank" rel="noopener noreferrer">{tunnel.url}</a>
                 </span>

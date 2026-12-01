@@ -13,7 +13,8 @@ export default function PageInfo({ tunnel, onClose }) {
     ['ID', tunnel.id],
     ['Page', <a href={tunnel.url} target="_blank" rel="noopener noreferrer">{tunnel.url}</a>],
     ['Agent', tunnel.hostname],
-    ['Target', `${tunnel.host}:${tunnel.port}`],
+    ['Host', tunnel.host],
+    ['Port', tunnel.port],
     ['Published', when(tunnel.connectedAt)],
   ] : [];
 

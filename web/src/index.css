@@ -27,11 +27,11 @@ h1 { margin: 0; font: 700 28px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas
 
 .list { display: flex; flex-direction: column; gap: 6px; }
 
-/* name, port, page URL, buttons — the URL gets the room, since it is the long
-   one and the one that gets clicked. */
+/* name, page URL, buttons — the URL gets the room, since it is the long one
+   and the one that gets clicked. */
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 56px minmax(0, 3fr) 58px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) 58px;
   gap: 12px;
   align-items: center;
   padding: 10px 14px;
