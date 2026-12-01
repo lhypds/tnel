@@ -27,7 +27,7 @@ Quick start
 -----------
 
 ```
-pnpm install && pnpm run build && ./setup.sh && ./install.sh
+./setup.sh && pnpm run build && ./install.sh
 ```
 
 On the public machine:

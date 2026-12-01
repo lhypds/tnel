@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
-# Creates .env and config.json in this checkout from .env.example and
-# config.example.json. A file that is already there is left as it is.
+# Installs the dependencies (pnpm install), then creates .env and config.json
+# in this checkout from .env.example and config.example.json. A file that is
+# already there is left as it is.
 #
 #   ./setup.sh
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
+
+if ! command -v pnpm >/dev/null 2>&1; then
+    echo "error: pnpm is not installed (npm install -g pnpm)." >&2
+    exit 1
+fi
+pnpm install
+echo
 
 create() {
     if [ -e "$2" ]; then

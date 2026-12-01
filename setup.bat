@@ -1,6 +1,7 @@
 @echo off
-rem Creates .env and config.json in this checkout from .env.example and
-rem config.example.json. A file that is already there is left as it is.
+rem Installs the dependencies (pnpm install), then creates .env and config.json
+rem in this checkout from .env.example and config.example.json. A file that is
+rem already there is left as it is.
 rem
 rem   setup.bat
 setlocal EnableExtensions
@@ -16,6 +17,16 @@ if not "%~1"=="" (
     exit /b 2
 )
 
+where pnpm >nul 2>nul
+if errorlevel 1 (
+    echo error: pnpm is not installed ^(npm install -g pnpm^). 1>&2
+    exit /b 1
+)
+rem pnpm is a .cmd on Windows: without `call`, this script would end with it.
+call pnpm install
+if errorlevel 1 exit /b 1
+echo.
+
 call :create ".env.example" ".env"
 if errorlevel 1 exit /b 1
 call :create "config.example.json" "config.json"
@@ -27,8 +38,9 @@ echo   tnel start
 exit /b 0
 
 :help
-echo Creates .env and config.json in this checkout from .env.example and
-echo config.example.json. A file that is already there is left as it is.
+echo Installs the dependencies (pnpm install), then creates .env and config.json
+echo in this checkout from .env.example and config.example.json. A file that is
+echo already there is left as it is.
 echo.
 echo   setup.bat
 exit /b 0
