@@ -5,7 +5,6 @@ import LockButton from './components/LockButton/LockButton.jsx';
 import PageInfo from './components/PageInfo/PageInfo.jsx';
 import PasswordForm from './components/PasswordForm/PasswordForm.jsx';
 import RefreshButton from './components/RefreshButton/RefreshButton.jsx';
-import UnlinkButton from './components/UnlinkButton/UnlinkButton.jsx';
 import { POLL_MS } from './pollInterval.js';
 
 // The whole dashboard: what is published right now, one row per page — its
@@ -87,25 +86,6 @@ export default function App() {
       .then(load);
   }, [shut, load]);
 
-  // Ids being unlinked right now, so their buttons cannot be pressed twice.
-  const [unlinking, setUnlinking] = useState(() => new Set());
-
-  const unlink = useCallback((id) => {
-    setUnlinking((prev) => new Set(prev).add(id));
-    post('/_tnel/api/unlink', { id })
-      .catch(() => {
-        /* the reload below shows what the server ended up with */
-      })
-      .then(load)
-      .finally(() => {
-        setUnlinking((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-      });
-  }, [load]);
-
   // The id of the page whose info modal is open. Looked up in each poll's
   // list, so the modal shows fresh data and closes if the page goes away.
   const [infoId, setInfoId] = useState(null);
@@ -152,7 +132,6 @@ export default function App() {
                 </span>
                 <span role="cell" className="row-actions">
                   <InfoButton onClick={() => setInfoId(tunnel.id)} />
-                  <UnlinkButton onClick={() => unlink(tunnel.id)} disabled={unlinking.has(tunnel.id)} />
                 </span>
               </div>
             ))}
