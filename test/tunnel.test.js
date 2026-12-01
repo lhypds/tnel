@@ -105,12 +105,18 @@ test('a page is published under /t/<id>/ and listed on the dashboard', async (t)
     const status = JSON.parse((await request(port, '/_tnel/api/status')).body.toString());
     assert.deepEqual(status.tunnels[0], {
         id: 'site',
+        name: 'site',
+        named: true,
         hostname: 'testbox.local',
+        host: 'localhost',
         port: sitePort,
         url: `http://127.0.0.1:${port}/t/site/`,
         connectedAt: status.tunnels[0].connectedAt,
     });
     assert.equal(status.tunnels.length, 2);
+    // No name given: the agent's hostname and the port.
+    assert.equal(status.tunnels[1].name, `testbox.local-${sitePort}`);
+    assert.equal(status.tunnels[1].named, false);
 });
 
 test('bodies go both ways, large ones included', async (t) => {

@@ -1,0 +1,29 @@
+.modal {
+  width: min(480px, calc(100% - 32px));
+  max-width: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.modal::backdrop { background: rgb(0 0 0 / .4); }
+.inner { padding: 16px 18px 18px; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.title { margin: 0; font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
+.close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.close:hover { background: var(--fill); color: var(--fill-ink); }
+.close:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.close svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }

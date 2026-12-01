@@ -27,11 +27,11 @@ h1 { margin: 0; font: 700 28px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas
 
 .list { display: flex; flex-direction: column; gap: 6px; }
 
-/* hostname, port, page URL — the URL gets the room, since it is the long one
-   and the one that gets clicked. */
+/* name, port, page URL, buttons — the URL gets the room, since it is the long
+   one and the one that gets clicked. */
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 56px minmax(0, 3fr) 26px;
+  grid-template-columns: minmax(0, 2fr) 56px minmax(0, 3fr) 58px;
   gap: 12px;
   align-items: center;
   padding: 10px 14px;
@@ -43,7 +43,7 @@ h1 { margin: 0; font: 700 28px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas
 .row-head { padding-top: 0; padding-bottom: 0; border-color: transparent; color: var(--muted); font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .row a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .row a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.row-actions { display: flex; justify-content: flex-end; }
+.row-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-color-scheme: dark) {

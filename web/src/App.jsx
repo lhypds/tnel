@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import EmptyState from './components/EmptyState/EmptyState.jsx';
+import InfoButton from './components/InfoButton/InfoButton.jsx';
 import LockButton from './components/LockButton/LockButton.jsx';
+import PageInfo from './components/PageInfo/PageInfo.jsx';
 import PasswordForm from './components/PasswordForm/PasswordForm.jsx';
 import RefreshButton from './components/RefreshButton/RefreshButton.jsx';
 import UnlinkButton from './components/UnlinkButton/UnlinkButton.jsx';
 import { POLL_MS } from './pollInterval.js';
 
-// The whole dashboard: what is published right now, one row per page — the
-// machine it lives on, the port it listens on there, and the URL it has here.
+// The whole dashboard: what is published right now, one row per page — its
+// name (as published, or <hostname>-<port>), the port it listens on, and the
+// URL it has here. The info button opens the rest in a modal.
 //
 // When the server is locked (PASSWORD set in its .env) the list is only given to a
 // browser that has entered the password, and a lock button sits at the top
@@ -103,7 +106,12 @@ export default function App() {
       });
   }, [load]);
 
+  // The id of the page whose info modal is open. Looked up in each poll's
+  // list, so the modal shows fresh data and closes if the page goes away.
+  const [infoId, setInfoId] = useState(null);
+
   const tunnels = data?.tunnels;
+  const infoTunnel = tunnels?.find((tunnel) => tunnel.id === infoId) || null;
   const locked = shut || Boolean(data?.locked);
 
   return (
@@ -132,19 +140,20 @@ export default function App() {
         {tunnels && tunnels.length > 0 && (
           <div className="list" role="table">
             <div className="row row-head" role="row">
-              <span role="columnheader">Hostname</span>
+              <span role="columnheader">Name</span>
               <span role="columnheader">Port</span>
               <span role="columnheader">Page</span>
               <span role="columnheader" className="visually-hidden">Actions</span>
             </div>
             {tunnels.map((tunnel) => (
               <div className="row" role="row" key={tunnel.id}>
-                <span role="cell">{tunnel.hostname}</span>
+                <span role="cell">{tunnel.name}</span>
                 <span role="cell">{tunnel.port}</span>
                 <span role="cell">
                   <a href={tunnel.url} target="_blank" rel="noopener noreferrer">{tunnel.url}</a>
                 </span>
                 <span role="cell" className="row-actions">
+                  <InfoButton onClick={() => setInfoId(tunnel.id)} />
                   <UnlinkButton onClick={() => unlink(tunnel.id)} disabled={unlinking.has(tunnel.id)} />
                 </span>
               </div>
@@ -152,6 +161,8 @@ export default function App() {
           </div>
         )}
       </section>
+
+      <PageInfo tunnel={infoTunnel} onClose={() => setInfoId(null)} />
     </main>
   );
 }

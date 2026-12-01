@@ -1,0 +1,6 @@
+.info { margin: 0; font-size: .8rem; }
+.item { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--line-soft); }
+.item:first-child { border-top: 0; }
+.item dt { color: var(--muted); font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.9; }
+.item dd { margin: 0; overflow-wrap: anywhere; }
+.item a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }

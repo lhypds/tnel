@@ -367,7 +367,10 @@ function createServer(settings) {
                 agent,
                 host,
                 port,
-                hostname: isLocal(host) ? agent.hostname : host,
+                // The name it was published under, or none: the dashboard then
+                // shows <agent's hostname>-<port>.
+                name: want.name ? String(want.name).slice(0, 255) : '',
+                hostname: agent.hostname,
                 connectedAt: new Date().toISOString(),
             });
             log('info', `published ${id} → ${agent.hostname} ${host}:${port}`);
@@ -490,14 +493,17 @@ function createServer(settings) {
             return;
         }
         const list = [...tunnels.values()]
-            .sort((a, b) => a.hostname.localeCompare(b.hostname) || a.port - b.port)
             .map((tunnel) => ({
                 id: tunnel.id,
+                name: tunnel.name || `${tunnel.hostname}-${tunnel.port}`,
+                named: Boolean(tunnel.name),
                 hostname: tunnel.hostname,
+                host: tunnel.host,
                 port: tunnel.port,
                 url: urlFor(tunnel.id, req),
                 connectedAt: tunnel.connectedAt,
-            }));
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name) || a.port - b.port);
         res.json({ tunnels: list, locked });
     });
 
