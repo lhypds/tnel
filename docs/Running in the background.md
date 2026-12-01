@@ -46,4 +46,4 @@ server {
 }
 ```
 
-For the full HTTPS site with a wildcard certificate, see [HTTPS.md](HTTPS.md).
+For the full HTTPS site with a wildcard certificate, see [Subdomain and HTTPS](Subdomain%20and%20HTTPS.md).

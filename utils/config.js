@@ -2,7 +2,7 @@
 // tnel's settings. Two files in the project folder, with the real environment
 // on top of both:
 //
-//     .env          PORT, PM2_NAME, the token, the dashboard's lock and the agent's server
+//     .env          PORT, PM2_NAME, the token, the dashboard's password and the server
 //     config.json   everything else — the domain, what to publish
 //
 // One reader for the server, the agent and the shell scripts, so none of them
@@ -22,13 +22,18 @@ const ENV_FILE = process.env.TNEL_ENV ? path.resolve(process.env.TNEL_ENV) : pat
 const ENV = {
     port: ['TNEL_PORT', 'PORT'],
     host: ['TNEL_HOST'],
-    domain: ['TNEL_DOMAIN'],
-    token: ['TNEL_TOKEN'],
-    lock: ['TNEL_LOCK'],
-    password: ['TNEL_PASSWORD'],
-    server: ['TNEL_SERVER'],
+    // The server's own host name for subdomains, the old way. USE_SUBDOMAIN=true
+    // with SERVER replaces it; serve.js still reads these when that is not set.
+    domain: ['SERVICE_DOMAIN', 'TNEL_DOMAIN'],
+    use_subdomain: ['USE_SUBDOMAIN'],
+    token: ['TOKEN', 'TNEL_TOKEN'], // TNEL_TOKEN: the old name, still read
+    password: ['PASSWORD', 'TNEL_PASSWORD'], // set, it locks the dashboard. TNEL_PASSWORD: the old name
+    server: ['SERVER', 'TNEL_SERVER'], // TNEL_SERVER: the old name, still read
     pm2_name: ['PM2_NAME'],
 };
+
+// Keys read only from the environment and .env — a copy in config.json is ignored.
+const ENV_ONLY = new Set(['domain', 'use_subdomain']);
 
 /** .env as an object. Plain KEY=value lines; a missing file is an empty one. */
 function readEnvFile() {
@@ -61,7 +66,10 @@ function read() {
     return parsed;
 }
 
-/** A setting: the environment, then .env, then config.json, then the fallback. Blank counts as unset. */
+/**
+ * A setting: the environment, then .env, then config.json (unless the key is
+ * ENV_ONLY), then the fallback. Blank counts as unset.
+ */
 function get(key, fallback) {
     const names = ENV[key] || [];
     for (const name of names) {
@@ -71,6 +79,7 @@ function get(key, fallback) {
     for (const name of names) {
         if (file[name]) return file[name];
     }
+    if (ENV_ONLY.has(key)) return fallback;
     const value = read()[key];
     return value === undefined || value === null || value === '' ? fallback : value;
 }

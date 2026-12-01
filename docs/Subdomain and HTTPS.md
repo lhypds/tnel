@@ -1,12 +1,26 @@
-# HTTPS for published pages on their own subdomains
+# Subdomain and HTTPS
 
 By default the tnel server publishes each page under a path on its own host:
 
     https://tnel.example.com/t/<id>/
 
-With `domain` set, each page gets its own host name instead:
+With a domain set on the **server**, each page gets its own host name under
+that domain instead:
 
     https://<id>.tnel.example.com/
+
+The domain is the server's own host name, the one the dashboard is on, taken
+from `SERVER`. Turn subdomains on on the machine that runs the tnel **server**
+(`tnel start service`), not on the agent's machine.
+
+Add these lines to the `.env` file in the tnel folder there,
+for example `/var/www/tnel.example.com/.env`:
+
+    SERVER=https://tnel.example.com
+    USE_SUBDOMAIN=true
+
+Set them last, in [step 4](#4-tnel), once DNS and the certificate are in place.
+Otherwise page links point at subdomains that do not work yet.
 
 A page on its own host is its own origin. Pages that link to absolute paths
 (`/app.js`, `/api/…`) work as they do locally. The browser also keeps each
@@ -16,8 +30,7 @@ the dashboard.
 This mode needs three things: a wildcard DNS record, a wildcard certificate and
 an nginx site that answers for every subdomain. The steps below use
 `tnel.example.com` as the domain, nginx in front of tnel on port 4100, and
-DNS hosted at DigitalOcean. For another DNS host, swap in its certbot plugin
-(see [Other DNS hosts](#other-dns-hosts)).
+DNS hosted at DigitalOcean.
 
 ## 1. DNS
 
@@ -39,14 +52,8 @@ You prove you control the domain by creating a TXT record,
 time. The nginx/HTTP challenge cannot do this. The A records alone are not
 enough either.
 
-There are two ways to add that record: by hand (below), or through a certbot
-DNS plugin that uses the DNS host's API ([With a DNS plugin](#with-a-dns-plugin)).
-
-### By hand
-
-No API token is needed, but the certificate does not renew on its own:
-repeat this before it expires, every ~90 days. Let's Encrypt emails a
-reminder.
+The certificate does not renew on its own: repeat this before it expires,
+every ~90 days. Let's Encrypt emails a reminder.
 
 Run certbot over ssh **in a terminal**, since it stops and waits for you:
 
@@ -55,8 +62,22 @@ Run certbot over ssh **in a terminal**, since it stops and waits for you:
       -d tnel.example.com -d '*.tnel.example.com' \
       --deploy-hook 'systemctl reload nginx'
 
-Certbot prints one or two values for `_acme-challenge.tnel.example.com`: one
-per name it still has to verify. For each one, add a TXT record at the DNS host.
+You don't make up the TXT value. Certbot generates it, a new one each run,
+and prints it, then waits:
+
+    Please deploy a DNS TXT record under the name:
+
+    _acme-challenge.tnel.example.com.
+
+    with the following value:
+
+    Cnulda9ohhUtWTQozh_SwrYwXY2T75DL-Op6QLu_3XE
+
+    Before continuing, verify the TXT record has been deployed. ...
+    Press Enter to Continue
+
+It prints one or two values for `_acme-challenge.tnel.example.com`: one per
+name it still has to verify. For each one, add a TXT record at the DNS host.
 At DigitalOcean that means hostname `_acme-challenge.tnel`, the value, and TTL 30.
 If there are two values, add two TXT records with the same hostname. Before
 pressing Enter, check that every nameserver serves them:
@@ -74,50 +95,9 @@ To renew, run the same command again (with `--force-renewal` if certbot says
 the certificate is not due yet). A plain `certbot renew` cannot add the TXT
 record and fails for this certificate.
 
-### With a DNS plugin
-
-The plugin creates and removes the TXT record itself, so the certificate
-renews on its own with no action from you. Install the plugin (Ubuntu):
-
-    apt install python3-certbot-dns-digitalocean
-
-Create a DigitalOcean API token with write access to the domain
-(Control Panel → API → Tokens → Generate New Token, scope *domain*: read and
-update). Put it on the server, readable only by root:
-
-    mkdir -p /root/.secrets
-    echo 'dns_digitalocean_token = <token>' > /root/.secrets/digitalocean.ini
-    chmod 600 /root/.secrets/digitalocean.ini
-
-Get one certificate that covers the domain itself and the wildcard:
-
-    certbot certonly \
-      --dns-digitalocean \
-      --dns-digitalocean-credentials /root/.secrets/digitalocean.ini \
-      --dns-digitalocean-propagation-seconds 60 \
-      --cert-name tnel.example.com \
-      -d tnel.example.com -d '*.tnel.example.com' \
-      --deploy-hook 'systemctl reload nginx'
-
-Renewal switches to the DNS plugin. Certbot keeps the plugin, the credentials file and
-the deploy hook in `/etc/letsencrypt/renewal/tnel.example.com.conf`, so the
-renewal timer renews the certificate and reloads nginx with no action from
-you. Test renewal with:
-
-    certbot renew --cert-name tnel.example.com --dry-run
-
 Confirm the certificate covers both names:
 
     certbot certificates --cert-name tnel.example.com
-
-### Other DNS hosts
-
-| DNS host     | Package                              | Flags                                                |
-|--------------|--------------------------------------|------------------------------------------------------|
-| Cloudflare   | `python3-certbot-dns-cloudflare`     | `--dns-cloudflare --dns-cloudflare-credentials FILE` |
-| Route 53     | `python3-certbot-dns-route53`        | `--dns-route53` (AWS credentials from the usual places) |
-| Google Cloud | `python3-certbot-dns-google`         | `--dns-google --dns-google-credentials FILE`         |
-| Linode       | `python3-certbot-dns-linode`         | `--dns-linode --dns-linode-credentials FILE`         |
 
 ## 3. nginx
 
@@ -188,16 +168,17 @@ Enable the site and reload:
 
 ## 4. tnel
 
-Tell the **server** its domain, in the `.env` next to it:
+On the server machine, turn subdomains on in the `.env` in the tnel folder (for
+example `/var/www/tnel.example.com/.env`):
 
-    TNEL_DOMAIN=tnel.example.com
+    SERVER=https://tnel.example.com
+    USE_SUBDOMAIN=true
 
-You can put `"domain": "tnel.example.com"` in its `config.json` instead.
-Restart it afterwards:
+Restart the server afterwards:
 
     tnel restart service
 
-The agent needs nothing new: its `TNEL_SERVER` stays `https://tnel.example.com`.
+The agent needs nothing new: its `SERVER` stays `https://tnel.example.com`.
 The dashboard shows each page at its new address.
 
 ## Check

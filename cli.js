@@ -32,8 +32,8 @@ usage: tnel <command> [options]
                            host=192.168.1.20, name=blog; no arguments lists them)
   unpublish port=3000      Remove it again
 
-  set [token=… server=…]   Write settings to .env (also port, lock, password,
-                           pm2_name); with no arguments, pick one with the
+  set [token=… server=…]   Write settings to .env (also use_subdomain, port,
+                           password, pm2_name); with no arguments, pick one with the
                            arrow keys and type its value
   config                   Open config.json in vim
 
@@ -84,16 +84,16 @@ async function main(argv) {
             if (rest[0] === 'refresh') {
                 // Same shape as the one the server makes on first start.
                 const fresh = require('node:crypto').randomBytes(24).toString('hex');
-                config.setEnv('TNEL_TOKEN', fresh);
+                config.setEnv('TOKEN', fresh);
                 // .env is where the token lives; an older copy in config.json
                 // would only be a second, dead one to wonder about.
                 const moved = config.unset('token');
                 console.log(fresh);
                 // Everything but the token goes to stderr, so `tnel token
                 // refresh` can be piped or captured as it is.
-                console.error(`Saved as TNEL_TOKEN in ${config.ENV_FILE}.${moved ? ` Removed the old token from ${config.FILE}.` : ''}`);
+                console.error(`Saved as TOKEN in ${config.ENV_FILE}.${moved ? ` Removed the old token from ${config.FILE}.` : ''}`);
                 if (config.get('token', '') !== fresh) {
-                    console.error('warning: TNEL_TOKEN in the environment overrides .env — unset it, or this token is not the one used.');
+                    console.error('warning: TOKEN in the environment overrides .env — unset it, or this token is not the one used.');
                 }
                 console.error('Restart the server to use it (`tnel start`), then give it to every agent: the old token stops working.');
                 return 0;

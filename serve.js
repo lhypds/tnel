@@ -103,7 +103,7 @@ function cookieTunnel(req) {
  * The server: the dashboard, the agents' endpoint and the published pages, all
  * on one port.
  *
- * @param {{token: string, domain?: string, password?: string, locked?: boolean}} settings
+ * @param {{token: string, domain?: string, password?: string}} settings
  * @returns {{server: http.Server, tunnels: Map<string, object>, close(): void}}
  */
 function createServer(settings) {
@@ -112,11 +112,10 @@ function createServer(settings) {
     const domain = String(settings.domain || '').toLowerCase().replace(/^\.+|\.+$/g, '');
     const tokenDigest = digest(settings.token);
 
-    // The dashboard's lock. Locked, the list is only given to a visitor who has
-    // entered the password. Locked with no password set, it opens for nobody:
-    // better than a lock that quietly is not one.
+    // The dashboard's lock: on whenever a password is set. Locked, the list is
+    // only given to a visitor who has entered it.
     const password = String(settings.password || '');
-    const locked = Boolean(settings.locked);
+    const locked = Boolean(password);
     // What the session cookie holds: derived from the password, so it survives
     // a restart and stops working when the password changes.
     const sessionDigest = digest(crypto.createHmac('sha256', digest(password)).update('tnel dashboard session').digest('hex'));
@@ -625,12 +624,12 @@ options:
   -h, --help       Show this help
 
 settings (.env for the port, config.json for the rest; the environment wins):
-  port      PORT in .env
-  host      TNEL_HOST
-  domain    TNEL_DOMAIN
-  token     TNEL_TOKEN in .env    generated and saved there on first start if not set
-  lock      TNEL_LOCK in .env     true to ask for the password before showing the dashboard
-  password  TNEL_PASSWORD in .env the password that opens it
+  port           PORT in .env
+  host           TNEL_HOST
+  server         SERVER in .env          this server's public URL, e.g. https://tnel.example.com
+  use_subdomain  USE_SUBDOMAIN in .env   true to publish each page as <id>.<SERVER's host>
+  token          TOKEN in .env      generated and saved there on first start if not set
+  password       PASSWORD in .env        set, the dashboard is locked and asks for it
 
 Dashboard:    GET http://HOST:PORT/
 Health check: GET http://HOST:PORT/health`);
@@ -650,6 +649,24 @@ function parseArgs(argv) {
     return options;
 }
 
+/**
+ * The domain pages get subdomains of, or '' for /t/<id>/. USE_SUBDOMAIN=true
+ * takes it from SERVER, this server's public URL; without it, the old
+ * SERVICE_DOMAIN (or TNEL_DOMAIN) still names it directly.
+ */
+function subdomainBase() {
+    const use = String(config.get('use_subdomain', '')).trim();
+    if (!use) return String(config.get('domain', ''));
+    if (!/^(1|true|yes|on)$/i.test(use)) return '';
+    const server = String(config.get('server', '')).trim();
+    if (!server) throw new Error('USE_SUBDOMAIN is on but SERVER is not set — set SERVER=https://<this server\'s host name> in .env');
+    try {
+        return new URL(/^[a-z][\w+.-]*:\/\//i.test(server) ? server : `https://${server}`).hostname;
+    } catch {
+        throw new Error(`SERVER is not a URL: ${server}`);
+    }
+}
+
 function main(argv) {
     let options;
     let settings;
@@ -662,10 +679,9 @@ function main(argv) {
         settings = {
             host: options.host || config.get('host', DEFAULTS.host),
             port: Number(options.port || config.get('port', DEFAULTS.port)),
-            domain: options.domain !== undefined ? options.domain : config.get('domain', ''),
+            domain: options.domain !== undefined ? options.domain : subdomainBase(),
             token: options.token || config.get('token', ''),
             password: String(config.get('password', '')),
-            locked: /^(1|true|yes|on)$/i.test(String(config.get('lock', ''))),
         };
         if (!Number.isInteger(settings.port)) throw new Error('port must be an integer');
     } catch (err) {
@@ -678,8 +694,8 @@ function main(argv) {
     if (!settings.token) {
         settings.token = crypto.randomBytes(24).toString('hex');
         try {
-            config.setEnv('TNEL_TOKEN', settings.token);
-            log('info', `no token was configured — generated one and saved it as TNEL_TOKEN in ${config.ENV_FILE}`);
+            config.setEnv('TOKEN', settings.token);
+            log('info', `no token was configured — generated one and saved it as TOKEN in ${config.ENV_FILE}`);
         } catch (err) {
             log('warn', `no token was configured, and the generated one could not be saved (${err.message}); it lasts until this server stops`);
         }
@@ -703,10 +719,8 @@ function main(argv) {
         log('info', `health check: ${base}/health`);
         log('info', settings.domain
             ? `pages are published as <id>.${settings.domain}`
-            : 'pages are published under /t/<id>/ (set `domain` for <id>.DOMAIN)');
-        if (settings.locked && !settings.password) {
-            log('warn', 'TNEL_LOCK is on but TNEL_PASSWORD is not set — the dashboard cannot be opened until it is');
-        } else if (settings.locked) {
+            : 'pages are published under /t/<id>/ (set USE_SUBDOMAIN=true and SERVER in .env for <id>.DOMAIN)');
+        if (settings.password) {
             log('info', 'the dashboard is locked: it asks for the password');
         }
     });

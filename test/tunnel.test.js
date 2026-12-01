@@ -241,7 +241,7 @@ test('tnel publish and unpublish edit tunnels in config.json', (t) => {
     const tnel = (...args) => spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'tnel.js'), ...args], {
         // PM2_NAME: publish restarts a running agent, and the one really running on
         // this machine is not this test's to restart.
-        env: { ...process.env, TNEL_CONFIG: file, TNEL_ENV: envFile, TNEL_TOKEN: '', PM2_NAME: 'tnel-test-not-running' },
+        env: { ...process.env, TNEL_CONFIG: file, TNEL_ENV: envFile, TOKEN: '', TNEL_TOKEN: '', PM2_NAME: 'tnel-test-not-running' },
         encoding: 'utf8',
     });
     const saved = () => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -250,7 +250,7 @@ test('tnel publish and unpublish edit tunnels in config.json', (t) => {
     // published and config.json is left alone.
     const refused = tnel('publish', 'port=3000', '-y');
     assert.equal(refused.status, 1);
-    assert.match(refused.stderr, /TNEL_SERVER/);
+    assert.match(refused.stderr, /SERVER/);
     assert.deepEqual(saved(), { token: 'keep-me' });
     // No token either: point at `tnel token refresh`.
     fs.writeFileSync(file, JSON.stringify({}));
@@ -267,12 +267,12 @@ test('tnel publish and unpublish edit tunnels in config.json', (t) => {
     // config.json goes with the first.
     const first = tnel('token', 'refresh');
     assert.match(first.stdout, /^[0-9a-f]{48}\n$/);
-    assert.equal(fs.readFileSync(envFile, 'utf8'), `# a comment\nPORT=4100\nTNEL_TOKEN=${first.stdout}`);
+    assert.equal(fs.readFileSync(envFile, 'utf8'), `# a comment\nPORT=4100\nTOKEN=${first.stdout}`);
     assert.equal(saved().token, undefined);
     assert.equal(saved().tunnels.length, 2);
     const second = tnel('token', 'refresh');
     assert.notEqual(second.stdout, first.stdout);
-    assert.equal(fs.readFileSync(envFile, 'utf8'), `# a comment\nPORT=4100\nTNEL_TOKEN=${second.stdout}`);
+    assert.equal(fs.readFileSync(envFile, 'utf8'), `# a comment\nPORT=4100\nTOKEN=${second.stdout}`);
     assert.equal(tnel('token').stdout, second.stdout);
     assert.equal(tnel('token', 'nope').status, 2);
 
@@ -284,7 +284,7 @@ test('tnel publish and unpublish edit tunnels in config.json', (t) => {
 });
 
 test('a locked dashboard gives the list only to someone with the password', async (t) => {
-    const { port } = await setup(t, { locked: true, password: 'open sesame' });
+    const { port } = await setup(t, { password: 'open sesame' });
     const json = { 'content-type': 'application/json' };
     const post = (pathName, body, headers = {}) => request(port, pathName, {
         method: 'POST', headers: { ...json, ...headers }, body: JSON.stringify(body),
@@ -321,8 +321,8 @@ test('a locked dashboard gives the list only to someone with the password', asyn
     assert.match(logout.headers['set-cookie'][0], /^tnel_auth=; .*Max-Age=0/);
 });
 
-test('unlocked needs no password; locked without one opens for nobody; guesses are limited', async (t) => {
-    const open = await setup(t, { password: 'pw' });
+test('no password, no lock; logging in to it fails; guesses are limited', async (t) => {
+    const open = await setup(t, {});
     const status = await request(open.port, '/_tnel/api/status');
     assert.equal(status.status, 200);
     assert.equal(JSON.parse(status.body).locked, false);
@@ -331,12 +331,9 @@ test('unlocked needs no password; locked without one opens for nobody; guesses a
     const login = (port, password) => request(port, '/_tnel/api/login', {
         method: 'POST', headers: json, body: JSON.stringify({ password }),
     });
+    assert.equal((await login(open.port, '')).status, 401);
 
-    const shut = await setup(t, { locked: true });
-    assert.equal((await request(shut.port, '/_tnel/api/status')).status, 401);
-    assert.equal((await login(shut.port, '')).status, 401);
-
-    const guessed = await setup(t, { locked: true, password: 'pw' });
+    const guessed = await setup(t, { password: 'pw' });
     for (let i = 0; i < 10; i += 1) assert.equal((await login(guessed.port, 'x')).status, 401);
     assert.equal((await login(guessed.port, 'pw')).status, 429);
 });

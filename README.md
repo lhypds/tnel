@@ -36,7 +36,7 @@ tnel start service
 tnel token              the token agents need
 ```
 
-On the inner network, set `TNEL_SERVER` and `TNEL_TOKEN` in `.env`, then:
+On the inner network, set `SERVER` and `TOKEN` in `.env`, then:
 ```
 tnel publish port=3000
 ```
@@ -50,7 +50,7 @@ Docs
 
 - [Getting started](docs/Getting%20started.md) — install (including Windows), server, agent, publishing
 - [URLs](docs/URLs.md) — subdomains vs. paths
-- [HTTPS on subdomains](docs/HTTPS.md) — wildcard DNS, certificate and nginx
+- [Subdomain and HTTPS](docs/Subdomain%20and%20HTTPS.md) — wildcard DNS, certificate and nginx
 - [Locking the list](docs/Locking%20the%20list.md) — password-protect the dashboard
 - [Configuration](docs/Configuration.md) — `.env`, `config.json` and every key
 - [Running in the background](docs/Running%20in%20the%20background.md) — PM2 commands, updating, nginx

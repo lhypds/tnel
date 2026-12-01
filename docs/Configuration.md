@@ -8,12 +8,12 @@ PORT=4100
 PM2_NAME=tnel
 ```
 
-`tnel set token=… server=…` writes these to `.env` (also `port`, `lock`,
-`password`, `pm2_name`); `tnel config` opens `config.json` in vim.
+`tnel set token=… server=…` writes these to `.env` (also `use_subdomain`,
+`port`, `password`, `pm2_name`); `tnel config` opens `config.json` in vim.
 
 `PORT` is the port the server listens on. `PM2_NAME` is the process name under
 PM2; the agent runs as `<PM2_NAME>-agent`. On an agent's machine, `.env` is
-also where `TNEL_SERVER` and `TNEL_TOKEN` go.
+also where `SERVER` and `TOKEN` go.
 
 `config.json` (see `config.example.json`) holds the rest. The real environment
 wins over both files, and command-line options over everything.
@@ -24,19 +24,28 @@ wins over both files, and command-line options over everything.
 `config.json`. Open it with `tnel config`, or any editor. It is one JSON object;
 leave out a key, or leave it blank (`""`), and the default applies.
 
-On the **server**, set the address to bind and, for pages on subdomains, the
-domain (see [HTTPS.md](HTTPS.md)):
+On the **server**, set the address to bind:
 
 ```json
 {
-  "host": "127.0.0.1",
-  "domain": "tnel.example.com"
+  "host": "127.0.0.1"
 }
 ```
 
-Leave `domain` blank to publish pages under `/t/<name>/` instead
-(see [URLs](URLs.md)). Use `"host": "0.0.0.0"` only when nothing like nginx
-sits in front and the server must answer the network itself.
+Use `"host": "0.0.0.0"` only when nothing like nginx sits in front and the
+server must answer the network itself.
+
+For pages on subdomains, turn them on in the server's `.env`, not here (see
+[Subdomain and HTTPS](Subdomain%20and%20HTTPS.md)). The domain is taken from
+`SERVER`, the server's own public URL:
+
+```
+SERVER=https://tnel.example.com
+USE_SUBDOMAIN=true
+```
+
+Leave `USE_SUBDOMAIN` out to publish pages under `/t/<name>/` instead (see
+[URLs](URLs.md)).
 
 On an **agent**, `tunnels` lists what to publish. `tnel publish` and
 `tnel unpublish` keep it up to date, but you can write it by hand:
@@ -54,7 +63,7 @@ Each entry needs `port`. `host` defaults to `localhost`; give another machine's
 address to publish something else on the inner network. `name` is the page's
 name in its URL, and defaults to `<machine>-<port>`.
 
-`server` can go here as well, though `.env` (`TNEL_SERVER`) is the usual place.
+`server` can go here as well, though `.env` (`SERVER`) is the usual place.
 Keep the token in `.env`: `tnel token refresh` writes it there.
 
 Both halves read `config.json` when they start, so after editing it by hand,
@@ -64,16 +73,16 @@ Both halves read `config.json` when they start, so after editing it by hand,
 
 | key        | environment         | default     |                                                    |
 |------------|---------------------|-------------|----------------------------------------------------|
-| `token`    | `TNEL_TOKEN`        | generated   | What an agent must present. Kept in `.env`.        |
+| `token`    | `TOKEN`             | generated   | What an agent must present. Kept in `.env`.        |
 | `host`     | `TNEL_HOST`         | `127.0.0.1` | Address to bind — the default expects a reverse proxy in front. |
-| `domain`   | `TNEL_DOMAIN`       |             | Publish pages as `<name>.<domain>`.                |
-| `lock`     | `TNEL_LOCK`         |             | `true` locks the dashboard. Kept in `.env`.        |
-| `password` | `TNEL_PASSWORD`     |             | The password that opens it. Kept in `.env`.        |
+| `server`   | `SERVER`            |             | This server's public URL. Where `USE_SUBDOMAIN` takes the domain from. |
+| —          | `USE_SUBDOMAIN`     |             | `true` publishes pages as `<name>.<SERVER's host>`. `.env` only, not `config.json`. |
+| `password` | `PASSWORD`          |             | Set, it locks the dashboard and opens it. Kept in `.env`. |
 
 ## Agent
 
 | key       | environment   |                                                              |
 |-----------|---------------|--------------------------------------------------------------|
-| `server`  | `TNEL_SERVER` | The tnel server's URL.                                       |
-| `token`   | `TNEL_TOKEN`  | The server's token.                                          |
+| `server`  | `SERVER`      | The tnel server's URL.                                       |
+| `token`   | `TOKEN`       | The server's token.                                          |
 | `tunnels` |               | What to publish when no target is given, written by `tnel publish`: `[{ "port": 8033 }, { "port": 8080, "host": "192.168.1.20", "name": "blog" }]` |

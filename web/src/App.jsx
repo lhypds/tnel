@@ -9,7 +9,7 @@ import { POLL_MS } from './pollInterval.js';
 // The whole dashboard: what is published right now, one row per page — the
 // machine it lives on, the port it listens on there, and the URL it has here.
 //
-// When the server is locked (TNEL_LOCK in its .env) the list is only given to a
+// When the server is locked (PASSWORD set in its .env) the list is only given to a
 // browser that has entered the password, and a lock button sits at the top
 // right: it locks this browser again.
 

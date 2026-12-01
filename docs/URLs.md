@@ -2,12 +2,12 @@
 
 ## On subdomains
 
-With `domain` set on the server, each page gets a subdomain:
-`https://<name>.<domain>/`. This is the one to use — the page sits at the root
+With `USE_SUBDOMAIN=true` in the server's `.env`, each page gets a subdomain of
+the host in `SERVER`: `https://<name>.<domain>/`. This is the one to use — the page sits at the root
 of its own origin, exactly as it does locally, so everything works. It needs a
 wildcard DNS record (`*.tnel.example.com`) and a certificate that covers it,
 and the dashboard is served on any host that is not one of those subdomains
-(`tnel.example.com`). [HTTPS.md](HTTPS.md) walks through the DNS,
+(`tnel.example.com`). [Subdomain and HTTPS](Subdomain%20and%20HTTPS.md) walks through the DNS,
 the wildcard certificate (certbot) and the nginx site.
 
 For trying subdomains locally, `node serve.js --domain=localhost` works as is:

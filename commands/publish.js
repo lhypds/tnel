@@ -27,7 +27,7 @@ With no arguments, list what is configured.
   -y, --yes              do not ask before publishing`
         : 'Remove a local web server from `tunnels` in config.json.'}
 
-The server and its token are read from .env (TNEL_SERVER, TNEL_TOKEN) or
+The server and its token are read from .env (SERVER, TOKEN) or
 config.json; this command does not touch them.`);
 }
 
@@ -68,9 +68,9 @@ function describe(entry) {
  */
 function cannotStart() {
     const problems = [];
-    if (!config.get('server', '')) problems.push(`no server — set TNEL_SERVER in ${config.ENV_FILE}`);
+    if (!config.get('server', '')) problems.push(`no server — set SERVER in ${config.ENV_FILE}`);
     if (!config.get('token', '')) {
-        problems.push(`no token — set TNEL_TOKEN in ${config.ENV_FILE}, or run \`tnel token refresh\` to set one`);
+        problems.push(`no token — set TOKEN in ${config.ENV_FILE}, or run \`tnel token refresh\` to set one`);
     }
     if (!service.hasPm2()) problems.push('pm2 not found — npm install -g pm2');
     return problems.length ? problems : null;

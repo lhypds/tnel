@@ -315,8 +315,8 @@ options:
   -h, --help       Show this help
 
 settings (.env or config.json; the environment wins):
-  server    TNEL_SERVER
-  token     TNEL_TOKEN
+  server    SERVER
+  token     TOKEN
   tunnels   in config.json — \`tnel publish port=8033\` adds one`);
 }
 
@@ -337,8 +337,8 @@ function main(argv) {
         const server = options.server || config.get('server', '');
         const token = options.token || config.get('token', '');
         const tunnels = options.targets.length ? options.targets : config.get('tunnels', []);
-        if (!server) throw new Error('no server — pass --server=URL or set TNEL_SERVER in .env');
-        if (!token) throw new Error('no token — pass --token=TOKEN or set TNEL_TOKEN in .env (the server prints it on first start)');
+        if (!server) throw new Error('no server — pass --server=URL or set SERVER in .env');
+        if (!token) throw new Error('no token — pass --token=TOKEN or set TOKEN in .env (the server prints it on first start)');
         if (!Array.isArray(tunnels) || tunnels.length === 0) {
             throw new Error('nothing to publish — add one with `tnel publish port=8033`');
         }

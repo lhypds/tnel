@@ -16,11 +16,11 @@ const { choose } = require('./service.js');
 
 // What `tnel set` can change, and the .env line each one is written as.
 const KEYS = {
-    token: 'TNEL_TOKEN',
-    server: 'TNEL_SERVER',
+    token: 'TOKEN',
+    server: 'SERVER',
+    use_subdomain: 'USE_SUBDOMAIN',
     port: 'PORT',
-    lock: 'TNEL_LOCK',
-    password: 'TNEL_PASSWORD',
+    password: 'PASSWORD',
     pm2_name: 'PM2_NAME',
 };
 
@@ -30,11 +30,11 @@ function usage() {
 Write settings to ${config.ENV_FILE}. With no arguments, pick the key with
 ↑/↓ and Enter, then type its value.
 
-  token=TOKEN        the server's token (TNEL_TOKEN)
-  server=URL         the tnel server the agent connects to (TNEL_SERVER)
+  token=TOKEN        the server's token (TOKEN)
+  server=URL         the tnel server's public URL (SERVER)
+  use_subdomain=true on the server: publish pages as <name>.<SERVER's host> (USE_SUBDOMAIN)
   port=4100          the port the server listens on (PORT)
-  lock=true          lock the dashboard (TNEL_LOCK)
-  password=SECRET    the password that opens it (TNEL_PASSWORD)
+  password=SECRET    lock the dashboard with this password; empty unlocks it (PASSWORD)
   pm2_name=tnel      the process name under PM2 (PM2_NAME)
 
 Restart the server or the agent afterwards so it reads them (\`tnel restart\`).`);
