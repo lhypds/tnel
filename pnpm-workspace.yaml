@@ -1,2 +1,5 @@
 allowBuilds:
   esbuild: true
+# The pinned pnpm (packageManager) ships no native binary for some hosts, such as
+# Intel Macs; there, use the installed pnpm instead of failing.
+pmOnFail: ignore
