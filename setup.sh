@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the dependencies (pnpm install), then creates .env in this checkout
+# Installs pnpm and pm2 if they are missing, then the dependencies (pnpm install), then creates .env in this checkout
 # from .env.example. A .env that is already there is left as it is.
 #
 #   ./setup.sh
@@ -8,10 +8,19 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-if ! command -v pnpm >/dev/null 2>&1; then
-    echo "error: pnpm is not installed (npm install -g pnpm)." >&2
-    exit 1
-fi
+# pnpm installs the dependencies; tnel start/publish run the agent under pm2.
+# Either one that is missing is installed globally with npm.
+for tool in pnpm pm2; do
+    if command -v "$tool" >/dev/null 2>&1; then
+        continue
+    fi
+    if ! command -v npm >/dev/null 2>&1; then
+        echo "error: $tool is not installed, and npm (Node.js >= 18) is needed to install it." >&2
+        exit 1
+    fi
+    echo "Installing $tool (npm install -g $tool)..."
+    npm install -g "$tool"
+done
 pnpm install
 echo
 
