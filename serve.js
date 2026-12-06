@@ -50,8 +50,9 @@ const SESSION_DAYS = 30;
 const MAX_FAILURES = 10;
 const PING_MS = 30000;
 
-// Same-origin only: the dashboard is its own bundle and its own API.
-const CSP = `default-src 'self'; base-uri 'none'; frame-ancestors 'none'`;
+// Same-origin only: the dashboard is its own bundle and its own API. The one
+// exception is gift, which the dashboard reports its usage to (web/src/track.js).
+const CSP = `default-src 'self'; connect-src 'self' https://gift.gcc3.com; base-uri 'none'; frame-ancestors 'none'`;
 
 // Not carried to the local server as the visitor sent them: Host is set by the
 // agent, and the X-Forwarded-* trio is written here from what this server saw.

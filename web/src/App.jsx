@@ -6,6 +6,7 @@ import PageInfo from './components/PageInfo/PageInfo.jsx';
 import PasswordForm from './components/PasswordForm/PasswordForm.jsx';
 import RefreshButton from './components/RefreshButton/RefreshButton.jsx';
 import { POLL_MS } from './pollInterval.js';
+import { track } from './track.js';
 
 // The whole dashboard: what is published right now, one row per page — its
 // name (as published, or <hostname>-<port>) and the URL it has here. The info
@@ -66,6 +67,7 @@ export default function App() {
   const enter = useCallback((password) => (
     post('/_tnel/api/login', { password })
       .then((res) => {
+        track('login', { ok: res.ok });
         if (res.ok) return load().then(() => '');
         if (res.status === 401) return 'Wrong password.';
         if (res.status === 429) return 'Too many attempts. Try again in a minute.';
@@ -79,6 +81,7 @@ export default function App() {
       passwordRef.current?.focus();
       return;
     }
+    track('lock');
     post('/_tnel/api/logout', {})
       .catch(() => {
         /* the reload below shows what the server ended up with */
@@ -90,6 +93,16 @@ export default function App() {
   // list, so the modal shows fresh data and closes if the page goes away.
   const [infoId, setInfoId] = useState(null);
 
+  const refresh = useCallback(() => {
+    track('refresh');
+    return load();
+  }, [load]);
+
+  const showInfo = (id) => {
+    track('view_info');
+    setInfoId(id);
+  };
+
   const tunnels = data?.tunnels;
   const infoTunnel = tunnels?.find((tunnel) => tunnel.id === infoId) || null;
   const locked = shut || Boolean(data?.locked);
@@ -99,7 +112,7 @@ export default function App() {
       <div className="page-header">
         <h1>tnel</h1>
         <div className="header-actions">
-          <RefreshButton onRefresh={load} loading={refreshing} />
+          <RefreshButton onRefresh={refresh} loading={refreshing} />
           {locked && <LockButton open={!shut} onClick={lock} />}
         </div>
       </div>
@@ -128,10 +141,17 @@ export default function App() {
               <div className="row" role="row" key={tunnel.id}>
                 <span role="cell">{tunnel.name}</span>
                 <span role="cell">
-                  <a href={tunnel.url} target="_blank" rel="noopener noreferrer">{tunnel.url}</a>
+                  <a
+                    href={tunnel.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => track('open_page')}
+                  >
+                    {tunnel.url}
+                  </a>
                 </span>
                 <span role="cell" className="row-actions">
-                  <InfoButton onClick={() => setInfoId(tunnel.id)} />
+                  <InfoButton onClick={() => showInfo(tunnel.id)} />
                 </span>
               </div>
             ))}
