@@ -46,6 +46,7 @@ tnel publish port=3000                              localhost:3000
 tnel publish port=8080 host=192.168.1.20 name=blog  another machine, named
 tnel publish                                        list what is configured
 tnel unpublish port=3000
+tnel unpublish                                      pick one from a list
 tnel start agent
 ```
 

@@ -5,6 +5,7 @@
 //     tnel publish port=8080 host=192.168.1.20 name=blog
 //     tnel publish                 show what is configured
 //     tnel unpublish port=3000
+//     tnel unpublish               pick one from a list
 'use strict';
 
 const readline = require('node:readline');
@@ -25,7 +26,8 @@ With no arguments, list what is configured.
   host=192.168.1.20      another machine on this network (default: localhost)
   name=blog              the name in its URL (default: <machine>-<port>)
   -y, --yes              do not ask before publishing`
-        : 'Remove a local web server from `tunnels` in config.json.'}
+        : `Remove a local web server from \`tunnels\` in config.json.
+With no arguments, pick one from a list.`}
 
 The server and its token are read from .env (SERVER, TOKEN) or
 config.json; this command does not touch them.`);
@@ -178,12 +180,33 @@ async function publish(args) {
 }
 
 async function unpublish(args) {
-    if (args.length === 0 || args.includes('-h') || args.includes('--help')) {
+    if (args.includes('-h') || args.includes('--help')) {
         usage('unpublish');
-        return args.length === 0 ? 2 : 0;
+        return 0;
     }
-    const target = parse(args);
     const tunnels = current();
+    let target;
+    if (args.length === 0) {
+        // Nothing named: pick one from what is configured. With no terminal to
+        // pick in — a script, a pipe — there is nobody to ask.
+        if (!process.stdin.isTTY || !process.stdout.isTTY) {
+            usage('unpublish');
+            return 2;
+        }
+        if (tunnels.length === 0) {
+            console.log('Nothing is configured to publish.');
+            return 0;
+        }
+        const picked = await service.choose('Unpublish which? (↑/↓, Enter)', tunnels.map(describe));
+        if (picked === null) {
+            console.log('Nothing was changed.');
+            return 130;
+        }
+        const entry = tunnels[picked];
+        target = { port: Number(entry.port), host: entry.host || 'localhost' };
+    } else {
+        target = parse(args);
+    }
     const kept = tunnels.filter((existing) => !same(existing, target));
     if (kept.length === tunnels.length) {
         console.error(`tnel unpublish: ${target.host}:${target.port} is not in ${config.FILE}`);

@@ -30,7 +30,7 @@ usage: tnel <command> [options]
 
   publish port=3000        Have the agent publish a local server (also
                            host=192.168.1.20, name=blog; no arguments lists them)
-  unpublish port=3000      Remove it again
+  unpublish [port=3000]    Remove it again; with no port, pick from a list
 
   set [token=… server=…]   Write settings to .env (also use_subdomain, port,
                            password, pm2_name); with no arguments, pick one with the
