@@ -5,6 +5,7 @@
 // around it, kept for the deploy scripts that call them by name.
 'use strict';
 
+const path = require('node:path');
 const readline = require('node:readline');
 
 const config = require('../utils/config.js');
@@ -45,11 +46,36 @@ function names() {
     return { server: base, agent: `${base}-agent` };
 }
 
+const SCRIPTS = { server: 'serve.js', agent: 'agent.js' };
+
+const samePath = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+
+/**
+ * This install's server or agent in PM2's list — under the configured name,
+ * or under any other. PM2_NAME is read from the environment first, so a
+ * `tnel publish` run from a shell that has another project's PM2_NAME starts
+ * the agent under that name; found only by name, it would be missed by every
+ * later command, and go on publishing what was unpublished.
+ */
+function mine(list, which) {
+    const script = path.join(config.ROOT, SCRIPTS[which]);
+    const name = names()[which];
+    return list.filter((p) => {
+        if (p.name === name) return true;
+        const env = p.pm2_env || {};
+        if (!env.pm_exec_path || !samePath(path.resolve(env.pm_exec_path), script)) return false;
+        // The same script reading another config.json (TNEL_CONFIG) is a
+        // different tnel, and not this one's to stop.
+        const file = env.TNEL_CONFIG ? path.resolve(env.TNEL_CONFIG) : path.join(config.ROOT, 'config.json');
+        return samePath(file, config.FILE);
+    });
+}
+
 /** Which of the server and the agent PM2 has online right now. */
 function running() {
     const list = processes() || [];
-    const online = (name) => list.some((p) => p.name === name && p.pm2_env && p.pm2_env.status === 'online');
-    return Object.entries(names()).filter(([, name]) => online(name)).map(([which]) => which);
+    const online = (which) => mine(list, which).some((p) => p.pm2_env && p.pm2_env.status === 'online');
+    return Object.keys(names()).filter(online);
 }
 
 /** 3d 4h, 5m, 12s — how long something has been up. */
@@ -75,8 +101,11 @@ function status(args) {
         console.error('pm2 not found — npm install -g pm2');
         return 1;
     }
-    const rows = Object.entries(names()).map(([which, name]) => {
-        const p = list.find((entry) => entry.name === name);
+    const rows = Object.entries(names()).map(([which, configured]) => {
+        let name = configured;
+        // Under its own name, or else whatever name this install's copy runs under.
+        const p = list.find((entry) => entry.name === name) || mine(list, which)[0];
+        if (p) name = p.name;
         const env = (p && p.pm2_env) || {};
         const state = p ? env.status : 'not started';
         let detail = '';
@@ -172,11 +201,15 @@ async function start(args, command = 'start') {
         return 1;
     }
 
-    if (pm2(['describe', wanted.name], true) === 0) {
+    // Every copy of it PM2 has, whatever name it was started under: there is
+    // one config.json, so there is one agent (or server) to an install.
+    const old = new Set(mine(processes() || [], wanted.which).map((p) => p.name));
+    if (pm2(['describe', wanted.name], true) === 0) old.add(wanted.name);
+    if (old.size) {
         console.log('Restarting...');
         // PM2 restart keeps the entry it cached when the process was created.
         // Recreate it so changes in ecosystem.config.cjs and .env take effect.
-        pm2(['delete', wanted.name], true);
+        for (const name of old) pm2(['delete', name], true);
     } else {
         console.log('Starting...');
     }
@@ -209,8 +242,11 @@ async function stop(args) {
         return 1;
     }
     console.log('Stopping...');
-    if (pm2(['stop', wanted.name], true) === 0) console.log(`Stopped ${wanted.name}.`);
-    else console.log(`${wanted.name} was not running`);
+    const all = new Set([wanted.name, ...mine(processes() || [], wanted.which).map((p) => p.name)]);
+    for (const name of all) {
+        if (pm2(['stop', name], true) === 0) console.log(`Stopped ${name}.`);
+        else console.log(`${name} was not running`);
+    }
     return 0;
 }
 
